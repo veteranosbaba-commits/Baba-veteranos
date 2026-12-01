@@ -950,7 +950,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 78</span>
+                <span class="font-bold">Versão 79</span>
             </footer>
         </div>
 
@@ -2600,22 +2600,26 @@
             return String(rodada?.id || `${rodada?.data || ''}|${rodada?.golsCAP ?? ''}|${rodada?.golsCFC ?? ''}`);
         }
 
-        function exibirHomenagemVencedor(rodada, vencedor) {
+        function exibirHomenagemVencedor(rodada, vencedor, previa = false) {
             const modal = document.getElementById('baba-winner-celebration');
             const card = document.getElementById('baba-winner-card');
             if (!modal || !card) return;
             const cap = vencedor === 'CAP';
             card.classList.toggle('winner-card-cap', cap);
             card.classList.toggle('winner-card-cfc', !cap);
+            const selo = document.getElementById('baba-winner-kicker');
+            const titulo = document.getElementById('baba-winner-title');
             const clube = document.getElementById('baba-winner-team');
             const placar = document.getElementById('baba-winner-score');
             const data = document.getElementById('baba-winner-date');
+            if (selo) selo.textContent = previa ? 'PRÉVIA DA ANIMAÇÃO' : 'RESULTADO DA RODADA';
+            if (titulo) titulo.textContent = previa ? 'Assim será a homenagem' : 'Homenagem ao vencedor';
             if (clube) {
                 clube.textContent = cap ? 'ATHLETICO' : 'CORITIBA';
                 clube.className = `mt-2 text-2xl font-black uppercase tracking-wider ${cap ? 'text-red-400' : 'text-emerald-300'}`;
             }
-            if (placar) placar.textContent = `CAP ${Number(rodada.golsCAP)}  ×  ${Number(rodada.golsCFC)} CFC`;
-            if (data) data.textContent = rodada.data ? `Partida de ${String(rodada.data)}` : 'Placar oficial da rodada';
+            if (placar) placar.textContent = `${previa ? 'PRÉVIA · ' : ''}CAP ${Number(rodada.golsCAP)}  ×  ${Number(rodada.golsCFC)} CFC`;
+            if (data) data.textContent = previa ? 'Placar fictício para demonstração — não foi registrado.' : rodada.data ? `Partida de ${String(rodada.data)}` : 'Placar oficial da rodada';
             modal.classList.remove('hidden');
             modal.classList.add('is-open');
             document.body.classList.add('overflow-hidden');
@@ -2670,6 +2674,12 @@
             } catch (_) { return; }
             if (proxima) exibirHomenagemVencedor(proxima, proxima.vencedor);
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const modo = new URLSearchParams(window.location.search).get('homenagem-preview');
+            if (modo === 'cap') exibirHomenagemVencedor({golsCAP: 3, golsCFC: 1}, 'CAP', true);
+            else if (modo === 'cfc') exibirHomenagemVencedor({golsCAP: 1, golsCFC: 2}, 'CFC', true);
+        });
 
         function consultarHomenagemComDadosConfirmados() {
             if (homenagemOnlineEmConsulta || homenagensProcessadasNestaAbertura || !window.firebaseConectado || !window.publicRef) return;
@@ -7023,7 +7033,7 @@
         <section id="baba-winner-card" class="winner-celebration-card">
             <div class="winner-confetti" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
             <div class="relative z-10">
-                <p class="text-[10px] font-black uppercase tracking-[.25em] text-amber-300">Resultado da rodada</p>
+                <p id="baba-winner-kicker" class="text-[10px] font-black uppercase tracking-[.25em] text-amber-300">Resultado da rodada</p>
                 <div class="winner-trophy my-4 text-6xl" aria-hidden="true">🏆</div>
                 <h2 id="baba-winner-title" class="text-xl font-black uppercase tracking-wide text-white">Homenagem ao vencedor</h2>
                 <p id="baba-winner-team" class="mt-2 text-2xl font-black uppercase tracking-wider text-amber-300"></p>
