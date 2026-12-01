@@ -82,6 +82,50 @@
             transition: transform 0.2s ease;
         }
         
+        .winner-celebration {
+            position: fixed;
+            inset: 0;
+            z-index: 180;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, rgba(16, 24, 39, 0.86), rgba(0, 0, 0, 0.94) 72%);
+            backdrop-filter: blur(8px);
+        }
+        .winner-celebration.is-open { display: flex; }
+        .winner-celebration-card {
+            position: relative;
+            width: min(100%, 26rem);
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,.18);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            text-align: center;
+            background: linear-gradient(150deg, #1c1917, #0c0a09 72%);
+            box-shadow: 0 24px 90px rgba(0,0,0,.65);
+            animation: winnerCardEnter .65s cubic-bezier(.18,.9,.25,1.2) both;
+        }
+        .winner-celebration-card.winner-card-cap { border-color: rgba(239,68,68,.7); box-shadow: 0 0 48px rgba(220,38,38,.22), 0 24px 90px rgba(0,0,0,.65); }
+        .winner-celebration-card.winner-card-cfc { border-color: rgba(16,185,129,.65); box-shadow: 0 0 48px rgba(16,185,129,.2), 0 24px 90px rgba(0,0,0,.65); }
+        .winner-trophy { display: inline-block; animation: winnerTrophyBounce 1s ease-in-out infinite alternate; filter: drop-shadow(0 0 18px rgba(251,191,36,.45)); }
+        .winner-confetti { position: absolute; inset: -20% 0 auto; height: 80%; pointer-events: none; overflow: hidden; }
+        .winner-confetti span { position: absolute; top: -12%; width: 7px; height: 13px; border-radius: 2px; opacity: 0; animation: winnerConfettiFall 2.8s ease-in infinite; }
+        .winner-confetti span:nth-child(1) { left: 8%; background:#fbbf24; animation-delay:0s; }
+        .winner-confetti span:nth-child(2) { left: 19%; background:#ef4444; animation-delay:.35s; }
+        .winner-confetti span:nth-child(3) { left: 31%; background:#34d399; animation-delay:.7s; }
+        .winner-confetti span:nth-child(4) { left: 44%; background:#f8fafc; animation-delay:.15s; }
+        .winner-confetti span:nth-child(5) { left: 57%; background:#fbbf24; animation-delay:.9s; }
+        .winner-confetti span:nth-child(6) { left: 70%; background:#ef4444; animation-delay:.5s; }
+        .winner-confetti span:nth-child(7) { left: 82%; background:#34d399; animation-delay:1.05s; }
+        .winner-confetti span:nth-child(8) { left: 93%; background:#f8fafc; animation-delay:.25s; }
+        @keyframes winnerCardEnter { from { opacity:0; transform:translateY(24px) scale(.88); } to { opacity:1; transform:translateY(0) scale(1); } }
+        @keyframes winnerTrophyBounce { from { transform:translateY(0) rotate(-5deg) scale(1); } to { transform:translateY(-8px) rotate(5deg) scale(1.08); } }
+        @keyframes winnerConfettiFall { 0% { opacity:0; transform:translateY(0) rotate(0); } 12% { opacity:1; } 100% { opacity:0; transform:translateY(360px) rotate(540deg); } }
+        @media (prefers-reduced-motion: reduce) {
+            .winner-celebration-card, .winner-trophy, .winner-confetti span { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+        }
+
         .soccer-bg {
             background-color: #064e3b;
             background-image: radial-gradient(#047857 1px, transparent 0), 
@@ -906,7 +950,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 77</span>
+                <span class="font-bold">Versão 78</span>
             </footer>
         </div>
 
@@ -1619,6 +1663,9 @@
         window.patrociniosCache = [];
         window.sumulasCache = [];
         window.publicDataLoaded = false;
+        const CHAVE_HOMENAGENS_VENCEDOR = 'baba_winner_celebrations_v1';
+        let homenagensProcessadasNestaAbertura = false;
+        let homenagemOnlineEmConsulta = false;
         window.historicoPlacares = [];
         window.partidaEstatisticas = { 
             placarCAP: 0, 
@@ -2234,6 +2281,7 @@
                         window.firebaseConectado = snapshot.val() === true;
                         window.firebaseConnectionError = false;
                         window.babaAtualizarAvisoConexao?.();
+                        if (window.firebaseConectado) consultarHomenagemComDadosConfirmados();
                     });
                 }
                 window.authRef.onAuthStateChanged(async (user) => {
@@ -2548,6 +2596,103 @@
             })();
         };
         
+        function assinaturaRodadaHomenagem(rodada) {
+            return String(rodada?.id || `${rodada?.data || ''}|${rodada?.golsCAP ?? ''}|${rodada?.golsCFC ?? ''}`);
+        }
+
+        function exibirHomenagemVencedor(rodada, vencedor) {
+            const modal = document.getElementById('baba-winner-celebration');
+            const card = document.getElementById('baba-winner-card');
+            if (!modal || !card) return;
+            const cap = vencedor === 'CAP';
+            card.classList.toggle('winner-card-cap', cap);
+            card.classList.toggle('winner-card-cfc', !cap);
+            const clube = document.getElementById('baba-winner-team');
+            const placar = document.getElementById('baba-winner-score');
+            const data = document.getElementById('baba-winner-date');
+            if (clube) {
+                clube.textContent = cap ? 'ATHLETICO' : 'CORITIBA';
+                clube.className = `mt-2 text-2xl font-black uppercase tracking-wider ${cap ? 'text-red-400' : 'text-emerald-300'}`;
+            }
+            if (placar) placar.textContent = `CAP ${Number(rodada.golsCAP)}  ×  ${Number(rodada.golsCFC)} CFC`;
+            if (data) data.textContent = rodada.data ? `Partida de ${String(rodada.data)}` : 'Placar oficial da rodada';
+            modal.classList.remove('hidden');
+            modal.classList.add('is-open');
+            document.body.classList.add('overflow-hidden');
+            document.getElementById('baba-winner-dismiss')?.focus();
+        }
+
+        function fecharHomenagemVencedor() {
+            const modal = document.getElementById('baba-winner-celebration');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('is-open');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function processarHomenagemVencedorDaRodada() {
+            if (homenagensProcessadasNestaAbertura || !window.publicDataLoaded) return;
+            homenagensProcessadasNestaAbertura = true;
+            let estado;
+            try {
+                estado = JSON.parse(localStorage.getItem(CHAVE_HOMENAGENS_VENCEDOR) || 'null');
+            } catch (_) { return; }
+            if (!estado || estado.version !== 1 || !Array.isArray(estado.knownRoundIds) || !Array.isArray(estado.pending)) {
+                estado = {version: 1, knownRoundIds: [], pending: []};
+            }
+            const conhecidos = new Set(estado.knownRoundIds.map(String));
+            const novasRodadas = [];
+            const historico = normalizeAdminRows(window.historicoPlacares).filter(item => item && typeof item === 'object');
+            historico.forEach(rodada => {
+                const assinatura = assinaturaRodadaHomenagem(rodada);
+                if (conhecidos.has(assinatura)) return;
+                conhecidos.add(assinatura);
+                if (rodada.animacaoVencedor !== true) return;
+                const golsCAP = Number(rodada.golsCAP);
+                const golsCFC = Number(rodada.golsCFC);
+                if (!Number.isFinite(golsCAP) || !Number.isFinite(golsCFC) || golsCAP < 0 || golsCFC < 0 || golsCAP === golsCFC) return;
+                novasRodadas.push({
+                    id: assinatura,
+                    golsCAP,
+                    golsCFC,
+                    data: String(rodada.data || ''),
+                    vencedor: golsCAP > golsCFC ? 'CAP' : 'CFC',
+                    exibicoes: 0
+                });
+            });
+            novasRodadas.reverse().forEach(item => estado.pending.push(item));
+            estado.knownRoundIds = Array.from(conhecidos).slice(-1000);
+            while (estado.pending.length && Number(estado.pending[0]?.exibicoes || 0) >= 2) estado.pending.shift();
+            const proxima = estado.pending[0];
+            if (proxima) proxima.exibicoes = Math.max(0, Number(proxima.exibicoes) || 0) + 1;
+            try {
+                localStorage.setItem(CHAVE_HOMENAGENS_VENCEDOR, JSON.stringify(estado));
+            } catch (_) { return; }
+            if (proxima) exibirHomenagemVencedor(proxima, proxima.vencedor);
+        }
+
+        function consultarHomenagemComDadosConfirmados() {
+            if (homenagemOnlineEmConsulta || homenagensProcessadasNestaAbertura || !window.firebaseConectado || !window.publicRef) return;
+            homenagemOnlineEmConsulta = true;
+            window.publicRef.child('data').once('value').then(snapshot => {
+                if (homenagensProcessadasNestaAbertura || !window.firebaseConectado) return;
+                const dadosConfirmados = snapshot.val() || {};
+                window.historicoPlacares = normalizeAdminRows(dadosConfirmados.historicoPlacares);
+                window.publicDataLoaded = true;
+                processarHomenagemVencedorDaRodada();
+            }).catch(() => {}).finally(() => { homenagemOnlineEmConsulta = false; });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('baba-winner-dismiss')?.addEventListener('click', fecharHomenagemVencedor);
+            document.getElementById('baba-winner-celebration')?.addEventListener('click', event => {
+                if (event.target?.id === 'baba-winner-celebration') fecharHomenagemVencedor();
+            });
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && document.getElementById('baba-winner-celebration')?.classList.contains('is-open')) fecharHomenagemVencedor();
+        });
+
         async function carregarDadosIniciais() {
             if (!window.firebaseInicializado && !inicializarFirebase()) return;
             if (!window.publicRef) return;
@@ -2564,6 +2709,7 @@
                 window.publicDataLoaded = true;
                 window.historicoPlacares = data.historicoPlacares || [];
                 window.partidaEstatisticas = data.partidaEstatisticas || { placarCAP: 0, placarCFC: 0, vitCAP: 0, vitCFC: 0 };
+                consultarHomenagemComDadosConfirmados();
                 window.publicAccess = typeof data.public_access === 'boolean' ? data.public_access : true;
                 aplicarCachePrivado();
                 if (window.isAtletaLogado) window.carregarMovimentacoesFinanceirasAtletas?.();
@@ -3022,7 +3168,8 @@
             const dataStr = `${dia}/${mes}/${ano}`;
             const rodada = {
                 id: 'rodada_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
-                data: dataStr, golsCAP: placarCAP, golsCFC: placarCFC
+                data: dataStr, golsCAP: placarCAP, golsCFC: placarCFC,
+                animacaoVencedor: true
             };
             const salvo = await enqueueAdminTransaction('public', currentValue => {
                 const nextData = cloneAdminSaveValue(currentValue) || {};
@@ -6871,6 +7018,21 @@
         // A navegação entre telas é feita somente pelos ícones do menu.
     </script>
 
+
+    <div id="baba-winner-celebration" class="hidden winner-celebration" role="dialog" aria-modal="true" aria-labelledby="baba-winner-title" aria-describedby="baba-winner-score">
+        <section id="baba-winner-card" class="winner-celebration-card">
+            <div class="winner-confetti" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="relative z-10">
+                <p class="text-[10px] font-black uppercase tracking-[.25em] text-amber-300">Resultado da rodada</p>
+                <div class="winner-trophy my-4 text-6xl" aria-hidden="true">🏆</div>
+                <h2 id="baba-winner-title" class="text-xl font-black uppercase tracking-wide text-white">Homenagem ao vencedor</h2>
+                <p id="baba-winner-team" class="mt-2 text-2xl font-black uppercase tracking-wider text-amber-300"></p>
+                <p id="baba-winner-score" class="mt-4 rounded-xl border border-stone-700 bg-black/40 px-4 py-3 font-mono text-xl font-black text-white"></p>
+                <p id="baba-winner-date" class="mt-2 text-xs text-stone-400"></p>
+                <button id="baba-winner-dismiss" type="button" class="mt-6 w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-black uppercase tracking-wide text-stone-950 transition hover:bg-amber-300">Fechar homenagem</button>
+            </div>
+        </section>
+    </div>
 
     <div id="baba-install-modal" class="hidden fixed inset-0 z-[160] items-center justify-center bg-black/85 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="baba-install-title" aria-describedby="baba-install-help">
         <section class="w-full max-w-sm rounded-2xl border border-emerald-600 bg-stone-900 p-5 shadow-2xl">
