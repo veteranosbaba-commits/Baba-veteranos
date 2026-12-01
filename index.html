@@ -86,44 +86,137 @@
             position: fixed;
             inset: 0;
             z-index: 180;
+            display: none;
             align-items: center;
             justify-content: center;
-            padding: 1rem;
             overflow: hidden;
-            background: radial-gradient(circle at 50% 35%, rgba(16, 24, 39, 0.86), rgba(0, 0, 0, 0.94) 72%);
+            isolation: isolate;
+            padding: max(1.5rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+            background: radial-gradient(ellipse at 50% 48%, rgba(28,25,23,.74) 0%, rgba(12,10,9,.94) 72%), #09090b;
+            touch-action: manipulation;
+        }
+        .winner-celebration.is-open { display: flex; animation: winnerScreenFade .45s ease-out both; }
+        .winner-celebration.winner-screen-cap { --winner-glow: rgba(220,38,38,.34); --winner-accent:#f87171; }
+        .winner-celebration.winner-screen-cfc { --winner-glow: rgba(16,185,129,.34); --winner-accent:#6ee7b7; }
+        .winner-celebration::before, .winner-celebration::after {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            width: min(90vw, 42rem);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: var(--winner-glow, rgba(245,158,11,.25));
+            filter: blur(100px);
+            opacity: .72;
+            pointer-events: none;
+        }
+        .winner-celebration::after { width: min(55vw, 24rem); opacity: .4; transform: translate(15%, 20%); }
+        .winner-celebration-close {
+            position: absolute;
+            z-index: 5;
+            top: max(1rem, env(safe-area-inset-top));
+            right: max(1rem, env(safe-area-inset-right));
+            display: grid;
+            width: 2.75rem;
+            height: 2.75rem;
+            place-items: center;
+            border: 1px solid rgba(255,255,255,.25);
+            border-radius: 9999px;
+            background: rgba(0,0,0,.45);
+            color: white;
+            font-size: 1.35rem;
             backdrop-filter: blur(8px);
         }
-        .winner-celebration.is-open { display: flex; }
-        .winner-celebration-card {
-            position: relative;
-            width: min(100%, 26rem);
-            overflow: hidden;
-            border: 1px solid rgba(255,255,255,.18);
-            border-radius: 1.5rem;
-            padding: 1.5rem;
-            text-align: center;
-            background: linear-gradient(150deg, #1c1917, #0c0a09 72%);
-            box-shadow: 0 24px 90px rgba(0,0,0,.65);
-            animation: winnerCardEnter .65s cubic-bezier(.18,.9,.25,1.2) both;
+        .winner-confetti { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
+        .winner-confetti span {
+            position: absolute;
+            top: -12vh;
+            left: var(--confetti-left);
+            width: var(--confetti-width);
+            height: var(--confetti-height);
+            border-radius: var(--confetti-radius);
+            background: var(--confetti-color);
+            opacity: 0;
+            will-change: transform, opacity;
+            animation: winnerConfettiFall var(--confetti-duration) linear var(--confetti-delay) infinite;
         }
-        .winner-celebration-card.winner-card-cap { border-color: rgba(239,68,68,.7); box-shadow: 0 0 48px rgba(220,38,38,.22), 0 24px 90px rgba(0,0,0,.65); }
-        .winner-celebration-card.winner-card-cfc { border-color: rgba(16,185,129,.65); box-shadow: 0 0 48px rgba(16,185,129,.2), 0 24px 90px rgba(0,0,0,.65); }
-        .winner-trophy { display: inline-block; animation: winnerTrophyBounce 1s ease-in-out infinite alternate; filter: drop-shadow(0 0 18px rgba(251,191,36,.45)); }
-        .winner-confetti { position: absolute; inset: -20% 0 auto; height: 80%; pointer-events: none; overflow: hidden; }
-        .winner-confetti span { position: absolute; top: -12%; width: 7px; height: 13px; border-radius: 2px; opacity: 0; animation: winnerConfettiFall 2.8s ease-in infinite; }
-        .winner-confetti span:nth-child(1) { left: 8%; background:#fbbf24; animation-delay:0s; }
-        .winner-confetti span:nth-child(2) { left: 19%; background:#ef4444; animation-delay:.35s; }
-        .winner-confetti span:nth-child(3) { left: 31%; background:#34d399; animation-delay:.7s; }
-        .winner-confetti span:nth-child(4) { left: 44%; background:#f8fafc; animation-delay:.15s; }
-        .winner-confetti span:nth-child(5) { left: 57%; background:#fbbf24; animation-delay:.9s; }
-        .winner-confetti span:nth-child(6) { left: 70%; background:#ef4444; animation-delay:.5s; }
-        .winner-confetti span:nth-child(7) { left: 82%; background:#34d399; animation-delay:1.05s; }
-        .winner-confetti span:nth-child(8) { left: 93%; background:#f8fafc; animation-delay:.25s; }
-        @keyframes winnerCardEnter { from { opacity:0; transform:translateY(24px) scale(.88); } to { opacity:1; transform:translateY(0) scale(1); } }
-        @keyframes winnerTrophyBounce { from { transform:translateY(0) rotate(-5deg) scale(1); } to { transform:translateY(-8px) rotate(5deg) scale(1.08); } }
-        @keyframes winnerConfettiFall { 0% { opacity:0; transform:translateY(0) rotate(0); } 12% { opacity:1; } 100% { opacity:0; transform:translateY(360px) rotate(540deg); } }
+        .winner-celebration-content {
+            position: relative;
+            z-index: 2;
+            width: min(100%, 44rem);
+            padding: 2rem 1rem;
+            text-align: center;
+            animation: winnerContentEnter .85s cubic-bezier(.18,.9,.25,1.12) both;
+            filter: drop-shadow(0 8px 28px rgba(0,0,0,.75));
+        }
+        .winner-flag-wrap { display: flex; justify-content: center; margin: 0 auto 2rem; perspective: 900px; }
+        .winner-flag-pole {
+            position: relative;
+            display: block;
+            width: clamp(150px, 42vw, 260px);
+            height: clamp(100px, 28vw, 172px);
+            border: 3px solid rgba(255,255,255,.82);
+            border-left-width: 8px;
+            border-radius: 0 12px 12px 0;
+            overflow: hidden;
+            transform-origin: left center;
+            animation: winnerFlagWave 2.2s ease-in-out infinite alternate;
+            box-shadow: 0 12px 40px rgba(0,0,0,.55), 0 0 35px var(--winner-glow);
+        }
+        .winner-flag-pole::before, .winner-flag-pole::after { content:''; position:absolute; inset:0; }
+        .winner-flag-pole.winner-flag-cap { background: repeating-linear-gradient(0deg, #0a0a0a 0 25%, #c8102e 25% 50%); }
+        .winner-flag-pole.winner-flag-cap::before { inset: 16%; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; background: rgba(0,0,0,.82); }
+        .winner-flag-pole.winner-flag-cfc { background: repeating-linear-gradient(0deg, #fff 0 25%, #087c43 25% 50%); }
+        .winner-flag-pole.winner-flag-cfc::before { inset: 16%; border: 2px solid #087c43; border-radius: 50%; background: rgba(255,255,255,.95); }
+        .winner-flag-letters {
+            position: absolute;
+            z-index: 1;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            color: white;
+            font-size: clamp(1.8rem, 8vw, 3.6rem);
+            font-weight: 1000;
+            letter-spacing: .08em;
+            text-shadow: 0 2px 8px #000, 0 0 18px rgba(255,255,255,.35);
+        }
+        .winner-flag-cfc .winner-flag-letters { color: #075c35; text-shadow: 0 1px 3px #fff; }
+        .winner-team-name {
+            margin: 0 auto;
+            color: var(--winner-accent, #fde68a);
+            font-size: clamp(2.5rem, 11vw, 5.5rem);
+            font-weight: 1000;
+            line-height: .98;
+            letter-spacing: .035em;
+            text-transform: uppercase;
+            text-wrap: balance;
+            text-shadow: 0 0 22px var(--winner-glow), 0 5px 20px rgba(0,0,0,.8);
+            animation: winnerNamePulse 1.5s ease-in-out infinite alternate;
+        }
+        .winner-round-title {
+            margin: 1.2rem auto 0;
+            color: white;
+            font-size: clamp(1.15rem, 5vw, 2rem);
+            font-weight: 1000;
+            line-height: 1.1;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            text-shadow: 0 3px 16px rgba(0,0,0,.9);
+        }
+        .winner-preview-note { min-height: 1rem; margin-top: 1.5rem; color: rgba(255,255,255,.76); font-size: .75rem; }
+        @keyframes winnerScreenFade { from { opacity:0; } to { opacity:1; } }
+        @keyframes winnerContentEnter { from { opacity:0; transform:translateY(24px) scale(.92); } to { opacity:1; transform:translateY(0) scale(1); } }
+        @keyframes winnerFlagWave { from { transform:rotateY(-14deg) rotate(-2deg); } to { transform:rotateY(12deg) rotate(2deg); } }
+        @keyframes winnerNamePulse { from { transform:scale(1); } to { transform:scale(1.035); } }
+        @keyframes winnerConfettiFall {
+            0% { opacity:0; transform:translate3d(0,-5vh,0) rotate(0deg); }
+            8% { opacity:1; }
+            88% { opacity:.95; }
+            100% { opacity:0; transform:translate3d(var(--confetti-drift),120vh,0) rotate(var(--confetti-rotation)); }
+        }
         @media (prefers-reduced-motion: reduce) {
-            .winner-celebration-card, .winner-trophy, .winner-confetti span { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+            .winner-celebration.is-open, .winner-celebration-content, .winner-flag-pole, .winner-team-name { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+            .winner-confetti span { animation-duration: 4s !important; }
         }
 
         .soccer-bg {
@@ -950,7 +1043,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 79</span>
+                <span class="font-bold">Versão 80</span>
             </footer>
         </div>
 
@@ -2602,24 +2695,21 @@
 
         function exibirHomenagemVencedor(rodada, vencedor, previa = false) {
             const modal = document.getElementById('baba-winner-celebration');
-            const card = document.getElementById('baba-winner-card');
-            if (!modal || !card) return;
+            if (!modal) return;
             const cap = vencedor === 'CAP';
-            card.classList.toggle('winner-card-cap', cap);
-            card.classList.toggle('winner-card-cfc', !cap);
-            const selo = document.getElementById('baba-winner-kicker');
-            const titulo = document.getElementById('baba-winner-title');
-            const clube = document.getElementById('baba-winner-team');
-            const placar = document.getElementById('baba-winner-score');
-            const data = document.getElementById('baba-winner-date');
-            if (selo) selo.textContent = previa ? 'PRÉVIA DA ANIMAÇÃO' : 'RESULTADO DA RODADA';
-            if (titulo) titulo.textContent = previa ? 'Assim será a homenagem' : 'Homenagem ao vencedor';
-            if (clube) {
-                clube.textContent = cap ? 'ATHLETICO' : 'CORITIBA';
-                clube.className = `mt-2 text-2xl font-black uppercase tracking-wider ${cap ? 'text-red-400' : 'text-emerald-300'}`;
+            modal.classList.toggle('winner-screen-cap', cap);
+            modal.classList.toggle('winner-screen-cfc', !cap);
+            const team = document.getElementById('baba-winner-team');
+            const flag = document.getElementById('baba-winner-flag');
+            const note = document.getElementById('baba-winner-note');
+            if (team) team.textContent = cap ? 'ATHLETICO' : 'CORITIBA';
+            if (flag) {
+                flag.className = `winner-flag-pole ${cap ? 'winner-flag-cap' : 'winner-flag-cfc'}`;
+                flag.setAttribute('aria-label', cap ? 'Bandeira rubro-negra do Athletico' : 'Bandeira verde e branca do Coritiba');
+                const letters = flag.querySelector('.winner-flag-letters');
+                if (letters) letters.textContent = cap ? 'CAP' : 'CFC';
             }
-            if (placar) placar.textContent = `${previa ? 'PRÉVIA · ' : ''}CAP ${Number(rodada.golsCAP)}  ×  ${Number(rodada.golsCFC)} CFC`;
-            if (data) data.textContent = previa ? 'Placar fictício para demonstração — não foi registrado.' : rodada.data ? `Partida de ${String(rodada.data)}` : 'Placar oficial da rodada';
+            if (note) note.textContent = previa ? `PRÉVIA · placar fictício ${Number(rodada.golsCAP)} × ${Number(rodada.golsCFC)} — não registrado` : '';
             modal.classList.remove('hidden');
             modal.classList.add('is-open');
             document.body.classList.add('overflow-hidden');
@@ -2676,6 +2766,29 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            const confetti = document.getElementById('baba-winner-confetti');
+            if (confetti && !confetti.childElementCount) {
+                const palette = ['#fbbf24', '#f8fafc', '#ef4444', '#34d399', '#60a5fa', '#f472b6'];
+                const quantidade = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 24 : 72;
+                for (let i = 0; i < quantidade; i++) {
+                    const piece = document.createElement('span');
+                    piece.style.setProperty('--confetti-left', `${Math.random() * 100}%`);
+                    piece.style.setProperty('--confetti-width', `${5 + Math.random() * 8}px`);
+                    piece.style.setProperty('--confetti-height', `${9 + Math.random() * 13}px`);
+                    piece.style.setProperty('--confetti-radius', Math.random() > .65 ? '50%' : '2px');
+                    piece.style.setProperty('--confetti-color', palette[i % palette.length]);
+                    piece.style.setProperty('--confetti-duration', `${3.8 + Math.random() * 4.2}s`);
+                    piece.style.setProperty('--confetti-delay', `${-Math.random() * 7}s`);
+                    piece.style.setProperty('--confetti-drift', `${Math.round(Math.random() * 180 - 90)}px`);
+                    piece.style.setProperty('--confetti-rotation', `${Math.round(Math.random() * 1080 - 540)}deg`);
+                    confetti.appendChild(piece);
+                }
+            }
+            const dismiss = document.getElementById('baba-winner-dismiss');
+            dismiss?.addEventListener('click', fecharHomenagemVencedor);
+            document.getElementById('baba-winner-celebration')?.addEventListener('click', event => {
+                if (event.target?.id === 'baba-winner-celebration') fecharHomenagemVencedor();
+            });
             const modo = new URLSearchParams(window.location.search).get('homenagem-preview');
             if (modo === 'cap') exibirHomenagemVencedor({golsCAP: 3, golsCFC: 1}, 'CAP', true);
             else if (modo === 'cfc') exibirHomenagemVencedor({golsCAP: 1, golsCFC: 2}, 'CFC', true);
@@ -2693,12 +2806,6 @@
             }).catch(() => {}).finally(() => { homenagemOnlineEmConsulta = false; });
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('baba-winner-dismiss')?.addEventListener('click', fecharHomenagemVencedor);
-            document.getElementById('baba-winner-celebration')?.addEventListener('click', event => {
-                if (event.target?.id === 'baba-winner-celebration') fecharHomenagemVencedor();
-            });
-        });
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && document.getElementById('baba-winner-celebration')?.classList.contains('is-open')) fecharHomenagemVencedor();
         });
@@ -7029,19 +7136,17 @@
     </script>
 
 
-    <div id="baba-winner-celebration" class="hidden winner-celebration" role="dialog" aria-modal="true" aria-labelledby="baba-winner-title" aria-describedby="baba-winner-score">
-        <section id="baba-winner-card" class="winner-celebration-card">
-            <div class="winner-confetti" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-            <div class="relative z-10">
-                <p id="baba-winner-kicker" class="text-[10px] font-black uppercase tracking-[.25em] text-amber-300">Resultado da rodada</p>
-                <div class="winner-trophy my-4 text-6xl" aria-hidden="true">🏆</div>
-                <h2 id="baba-winner-title" class="text-xl font-black uppercase tracking-wide text-white">Homenagem ao vencedor</h2>
-                <p id="baba-winner-team" class="mt-2 text-2xl font-black uppercase tracking-wider text-amber-300"></p>
-                <p id="baba-winner-score" class="mt-4 rounded-xl border border-stone-700 bg-black/40 px-4 py-3 font-mono text-xl font-black text-white"></p>
-                <p id="baba-winner-date" class="mt-2 text-xs text-stone-400"></p>
-                <button id="baba-winner-dismiss" type="button" class="mt-6 w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-black uppercase tracking-wide text-stone-950 transition hover:bg-amber-300">Fechar homenagem</button>
+    <div id="baba-winner-celebration" class="winner-celebration" role="dialog" aria-modal="true" aria-labelledby="baba-winner-message" aria-describedby="baba-winner-note">
+        <div id="baba-winner-confetti" class="winner-confetti" aria-hidden="true"></div>
+        <button id="baba-winner-dismiss" type="button" class="winner-celebration-close" aria-label="Fechar homenagem" title="Fechar">×</button>
+        <main class="winner-celebration-content">
+            <div class="winner-flag-wrap">
+                <div id="baba-winner-flag" class="winner-flag-pole" role="img" aria-label="Bandeira do time vencedor"><span class="winner-flag-letters">CAP</span></div>
             </div>
-        </section>
+            <p id="baba-winner-team" class="winner-team-name">ATHLETICO</p>
+            <h2 id="baba-winner-message" class="winner-round-title">VENCEDOR DA RODADA!</h2>
+            <p id="baba-winner-note" class="winner-preview-note"></p>
+        </main>
     </div>
 
     <div id="baba-install-modal" class="hidden fixed inset-0 z-[160] items-center justify-center bg-black/85 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="baba-install-title" aria-describedby="baba-install-help">
