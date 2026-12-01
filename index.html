@@ -906,7 +906,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 76</span>
+                <span class="font-bold">Versão 77</span>
             </footer>
         </div>
 
@@ -5073,6 +5073,7 @@
             }
             // Garante que a artilharia seja atualizada ao abrir a aba.
             if (tabId === 'artilharia-ver' && typeof window.renderDashArtilharia === 'function') {
+                window.abrirSubmenuArtilharia?.('artilharia');
                 window.renderDashArtilharia();
             }
 
