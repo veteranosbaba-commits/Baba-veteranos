@@ -906,7 +906,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 75</span>
+                <span class="font-bold">Versão 76</span>
             </footer>
         </div>
 
@@ -940,20 +940,35 @@
 
         <!-- BUSCA -->
         
-        <!-- ARTILHARIA -->
+        <!-- ARTILHARIA E RANKINGS DE CARTÕES -->
         <div id="artilharia-ver" class="tab-content space-y-3 pt-2">
             <div class="bg-stone-900/95 rounded-2xl border border-stone-700 p-4 shadow-xl">
-                <div class="flex justify-between items-center mb-3 pb-1 border-b border-stone-800">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3 pb-2 border-b border-stone-800">
                     <h4 class="font-black text-emerald-400 uppercase tracking-wide text-xs">
-                        <i class="fa-solid fa-ranking-star mr-2"></i>Artilharia da Temporada
+                        <i class="fa-solid fa-ranking-star mr-2"></i>Classificação da Temporada
                     </h4>
-                    <select id="artilharia-filtro" onchange="window.renderDashArtilharia()" class="text-[10px] bg-stone-800 border border-stone-700 p-1 rounded font-bold text-white outline-none">
+                    <select id="artilharia-filtro" aria-label="Filtrar ranking por clube" onchange="window.renderDashArtilharia()" class="text-[10px] bg-stone-800 border border-stone-700 p-1 rounded font-bold text-white outline-none">
                         <option value="geral">Geral</option>
                         <option value="CAP">Athletico Paranaense</option>
                         <option value="CFC">Coritiba</option>
                     </select>
                 </div>
-                <ol id="dash-artilharia" class="divide-y divide-stone-800/40 text-sm font-medium text-stone-300"></ol>
+                <div role="tablist" aria-label="Rankings da temporada" class="grid grid-cols-3 gap-1 rounded-xl bg-black/50 p-1">
+                    <button type="button" id="ranking-tab-artilharia" role="tab" aria-selected="true" aria-controls="ranking-panel-artilharia" onclick="window.abrirSubmenuArtilharia('artilharia')" class="rounded-lg border border-emerald-500 bg-emerald-600 px-1 py-2.5 text-[10px] font-black uppercase tracking-wide text-stone-950">⚽ Artilharia</button>
+                    <button type="button" id="ranking-tab-amarelos" role="tab" aria-selected="false" aria-controls="ranking-panel-amarelos" onclick="window.abrirSubmenuArtilharia('amarelos')" class="rounded-lg border border-transparent px-1 py-2.5 text-[10px] font-black uppercase tracking-wide text-stone-400 hover:text-white">🟨 Amarelos</button>
+                    <button type="button" id="ranking-tab-vermelhos" role="tab" aria-selected="false" aria-controls="ranking-panel-vermelhos" onclick="window.abrirSubmenuArtilharia('vermelhos')" class="rounded-lg border border-transparent px-1 py-2.5 text-[10px] font-black uppercase tracking-wide text-stone-400 hover:text-white">🟥 Vermelhos</button>
+                </div>
+                <section id="ranking-panel-artilharia" role="tabpanel" aria-labelledby="ranking-tab-artilharia" class="pt-3">
+                    <ol id="dash-artilharia" class="divide-y divide-stone-800/40 text-sm font-medium text-stone-300"></ol>
+                </section>
+                <section id="ranking-panel-amarelos" role="tabpanel" aria-labelledby="ranking-tab-amarelos" class="hidden pt-3">
+                    <p class="mb-2 text-[10px] text-stone-400">Total por atleta: arquivados + em aberto.</p>
+                    <ol id="dash-cartoes-amarelos" class="divide-y divide-stone-800/40 text-sm font-medium text-stone-300"></ol>
+                </section>
+                <section id="ranking-panel-vermelhos" role="tabpanel" aria-labelledby="ranking-tab-vermelhos" class="hidden pt-3">
+                    <p class="mb-2 text-[10px] text-stone-400">Total por atleta: arquivados + em aberto.</p>
+                    <ol id="dash-cartoes-vermelhos" class="divide-y divide-stone-800/40 text-sm font-medium text-stone-300"></ol>
+                </section>
             </div>
         </div>
 
@@ -2681,41 +2696,8 @@
             if (saldoEl) saldoEl.innerText = `R$ ${saldoLiquido.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
             if (gastosEl) gastosEl.innerText = `R$ ${totalGastos.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
             
-            const filtro = document.getElementById('artilharia-filtro')?.value || 'geral';
-            let artilheiros = [...window.atletasCache];
-            if (filtro !== 'geral') artilheiros = artilheiros.filter(a => a.time === filtro);
-            artilheiros.sort((a, b) => (b.gols || 0) - (a.gols || 0));
-            
-            let artilhariaHtml = '';
-            artilheiros.forEach((a, idx) => {
-                const gols = a.gols || 0;
-                if (gols > 0) {
-                    let medalha = `<span class="font-mono text-stone-500 mr-2">${idx+1}º</span>`;
-                    if (idx === 0) medalha = `<i class="fa-solid fa-trophy text-amber-400 mr-2 drop-shadow-[0_0_5px_rgba(251,191,36,0.5)]"></i>`;
-                    else if (idx === 1) medalha = `<i class="fa-solid fa-trophy text-stone-300 mr-2 drop-shadow-[0_0_5px_rgba(209,213,219,0.5)]"></i>`;
-                    else if (idx === 2) medalha = `<i class="fa-solid fa-trophy text-amber-700 mr-2"></i>`;
-
-                    artilhariaHtml += `<li class="flex justify-between py-1.5 border-b border-stone-800/40 items-center animate-in fade-in duration-500 text-sm">
-                        <div class="flex items-center">
-                            ${medalha}
-                            <div class="leading-tight">
-                                <p class="font-black text-xs uppercase text-white">${a.nome}</p>
-                                <p class="text-[9px] font-bold ${a.time === 'CAP' ? 'text-red-500' : 'text-emerald-400'} uppercase tracking-widest">
-                                    ${a.time}
-                                </p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-black text-white bg-stone-800 px-2.5 py-1 rounded-lg border border-stone-700 shadow-inner flex items-center gap-1.5">
-                                <i class="fa-solid fa-soccer-ball text-[10px] text-emerald-400"></i> ${gols}
-                            </span>
-                        </div>
-                    </li>`;
-                }
-            });
-            
-            const artEl = document.getElementById('dash-artilharia');
-            if (artEl) artEl.innerHTML = artilhariaHtml || '<div class="text-center py-10 opacity-30"><i class="fa-solid fa-ghost text-4xl mb-2"></i><p class="text-xs italic">Nenhum gol registrado.</p></div>';
+            // Mantém os três rankings em sincronia com os dados da temporada.
+            window.renderDashArtilharia?.();
             
             let pendentesHtml = '', suspensosHtml = '';
             window.atletasCache.forEach(a => {
@@ -2774,31 +2756,74 @@
             if (suspEl) suspEl.innerHTML = suspensosHtml || '<p class="text-xs text-stone-500 italic p-2">Nenhum suspenso.</p>';
         }
 
-        // Renderização independente da lista de gols, usada ao abrir a aba ou trocar o filtro.
+        // Renderização dos rankings da temporada. Os contadores históricos são os cartões
+        // arquivados; os contadores amarelos/vermelhos são os cartões ainda em aberto.
+        window.abrirSubmenuArtilharia = function(chave) {
+            const validos = ['artilharia', 'amarelos', 'vermelhos'];
+            if (!validos.includes(chave)) return;
+            validos.forEach(item => {
+                const selecionado = item === chave;
+                const tab = document.getElementById(`ranking-tab-${item}`);
+                const panel = document.getElementById(`ranking-panel-${item}`);
+                if (tab) {
+                    tab.setAttribute('aria-selected', String(selecionado));
+                    tab.className = selecionado
+                        ? 'rounded-lg border border-emerald-500 bg-emerald-600 px-1 py-2.5 text-[10px] font-black uppercase tracking-wide text-stone-950'
+                        : 'rounded-lg border border-transparent px-1 py-2.5 text-[10px] font-black uppercase tracking-wide text-stone-400 hover:text-white';
+                }
+                panel?.classList.toggle('hidden', !selecionado);
+            });
+        };
+
         window.renderDashArtilharia = function() {
             const filtro = document.getElementById('artilharia-filtro')?.value || 'geral';
-            const lista = document.getElementById('dash-artilharia');
-            if (!lista) return;
-            let artilheiros = (window.atletasCache || []).filter(a => filtro === 'geral' || a.time === filtro);
-            artilheiros = artilheiros
-                .map(a => ({ ...a, gols: Number(a.gols) || 0 }))
-                .filter(a => a.gols > 0)
-                .sort((a, b) => b.gols - a.gols);
-            lista.innerHTML = artilheiros.length ? artilheiros.map((a, idx) => {
-                const medalha = idx === 0 ? '<i class="fa-solid fa-trophy text-amber-400 mr-2"></i>'
-                    : idx === 1 ? '<i class="fa-solid fa-trophy text-stone-300 mr-2"></i>'
-                    : idx === 2 ? '<i class="fa-solid fa-trophy text-amber-700 mr-2"></i>'
-                    : `<span class="font-mono text-stone-500 mr-2">${idx + 1}º</span>`;
-                return `<li class="flex justify-between py-1.5 border-b border-stone-800/40 items-center text-sm">
-                    <div class="flex items-center">${medalha}<div class="leading-tight">
-                        <p class="font-black text-xs uppercase text-white">${a.nome || 'Sem nome'}</p>
-                        <p class="text-[9px] font-bold ${a.time === 'CAP' ? 'text-red-500' : 'text-emerald-400'} uppercase tracking-widest">${a.time || ''}</p>
-                    </div></div>
-                    <span class="text-xs font-black text-white bg-stone-800 px-2.5 py-1 rounded-lg border border-stone-700 flex items-center gap-1.5"><i class="fa-solid fa-soccer-ball text-[10px] text-emerald-400"></i>${a.gols}</span>
-                </li>`;
-            }).join('') : '<li class="text-center py-10 opacity-30"><i class="fa-solid fa-ghost text-4xl mb-2"></i><p class="text-xs italic">Nenhum gol registrado.</p></li>';
+            const atletas = (window.atletasCache || []).filter(a => a && (filtro === 'geral' || a.time === filtro));
+            const posicaoHTML = idx => idx === 0
+                ? '<i class="fa-solid fa-trophy text-amber-400 mr-2"></i>'
+                : idx === 1
+                    ? '<i class="fa-solid fa-trophy text-stone-300 mr-2"></i>'
+                    : idx === 2
+                        ? '<i class="fa-solid fa-trophy text-amber-700 mr-2"></i>'
+                        : `<span class="font-mono text-stone-500 mr-2">${idx + 1}º</span>`;
+            const vazio = tipo => `<li class="text-center py-8 text-stone-500"><i class="fa-solid fa-ghost text-2xl mb-2"></i><p class="text-xs italic">Nenhum ${tipo} registrado.</p></li>`;
+            const renderRank = (lista, elemento, valorHTML, emptyLabel) => {
+                if (!elemento) return;
+                elemento.innerHTML = lista.length ? lista.map((item, idx) => {
+                    const nome = escaparTextoHTML(item.nome || 'Sem nome');
+                    const time = escaparTextoHTML(item.time || '');
+                    const corTime = item.time === 'CAP' ? 'text-red-500' : item.time === 'CFC' ? 'text-emerald-400' : 'text-stone-400';
+                    return `<li class="flex justify-between gap-3 py-2 border-b border-stone-800/40 items-center text-sm">
+                        <div class="flex min-w-0 items-center">${posicaoHTML(idx)}<div class="min-w-0 leading-tight">
+                            <p class="truncate font-black text-xs uppercase text-white">${nome}</p>
+                            <p class="text-[9px] font-bold ${corTime} uppercase tracking-widest">${time}</p>
+                        </div></div>
+                        ${valorHTML(item)}
+                    </li>`;
+                }).join('') : vazio(emptyLabel);
+            };
+
+            const gols = atletas.map(a => ({...a, rankingValor: Math.max(0, Math.trunc(Number(a.gols) || 0))}))
+                .filter(a => a.rankingValor > 0)
+                .sort((a, b) => b.rankingValor - a.rankingValor || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+            renderRank(gols, document.getElementById('dash-artilharia'), item =>
+                `<span class="shrink-0 rounded-lg border border-stone-700 bg-stone-800 px-2.5 py-1 text-xs font-black text-white"><i class="fa-solid fa-futbol mr-1 text-emerald-400"></i>${item.rankingValor}</span>`, 'gol');
+
+            const rankingCartoes = (historicoCampo, abertoCampo) => atletas.map(a => {
+                const arquivados = Math.max(0, Math.trunc(Number(a[historicoCampo]) || 0));
+                const emAberto = Math.max(0, Math.trunc(Number(a[abertoCampo]) || 0));
+                return {...a, arquivados, emAberto, rankingValor: arquivados + emAberto};
+            }).filter(a => a.rankingValor > 0)
+                .sort((a, b) => b.rankingValor - a.rankingValor || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+            const detalheContagem = (valor, singular, plural) => `${valor} ${valor === 1 ? singular : plural}`;
+            const amarelos = rankingCartoes('histAmarelos', 'amarelos');
+            renderRank(amarelos, document.getElementById('dash-cartoes-amarelos'), item =>
+                `<div class="shrink-0 text-right"><span class="block rounded-lg border border-amber-700/60 bg-amber-950/50 px-2.5 py-1 text-xs font-black text-amber-200">🟨 ${item.rankingValor} ${item.rankingValor === 1 ? 'cartão' : 'cartões'}</span><span class="mt-1 block text-[9px] text-stone-400">${detalheContagem(item.arquivados, 'arquivado', 'arquivados')} · ${detalheContagem(item.emAberto, 'em aberto', 'em aberto')}</span></div>`, 'cartão amarelo');
+
+            const vermelhos = rankingCartoes('histVermelhos', 'vermelho');
+            renderRank(vermelhos, document.getElementById('dash-cartoes-vermelhos'), item =>
+                `<div class="shrink-0 text-right"><span class="block rounded-lg border border-red-700/60 bg-red-950/50 px-2.5 py-1 text-xs font-black text-red-200">🟥 ${item.rankingValor} ${item.rankingValor === 1 ? 'cartão' : 'cartões'}</span><span class="mt-1 block text-[9px] text-stone-400">${detalheContagem(item.arquivados, 'arquivado', 'arquivados')} · ${detalheContagem(item.emAberto, 'em aberto', 'em aberto')}</span></div>`, 'cartão vermelho');
         };
-        
+
         window.filterTimeList = function(time) {
             window.timeFiltroAtual = time;
             const capBtn = document.getElementById('btn-list-cap');
