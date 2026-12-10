@@ -628,7 +628,7 @@
             const inicioAtleta = new Date(primeiroMes.ano, primeiroMes.mes - 1, 1);
             const competencia = new Date(numeroAno, numeroMes - 1, 1);
             if (agora < inicioTemporada || competencia < inicioAtleta || competencia > agora) return 'aguardando';
-            const entrada = window.obterDadosPagamento(pagamentos, numeroMes, numeroAno);
+            const entrada = window.obterDadosPagamento(pagamentos, numeroAno, numeroMes);
             if (entrada.dados?.pago === true) return 'paga';
             const vencimento = new Date(numeroAno, numeroMes - 1, 15);
             return agora > vencimento ? 'inadimplente' : 'pendente';
@@ -656,8 +656,6 @@
             for (let ano = inicioAno, mes = inicioMes; ano < fimAno || (ano === fimAno && mes <= fimMes);) {
                 const mesFmt = String(mes).padStart(2, '0');
                 const item = {ano, mes: mesFmt, estado: window.estadoMensalidade(pagamentos, mesFmt, ano, data, atleta)};
-                const pago = window.obterDadosPagamento(pagamentos, ano, mesFmt).dados?.pago === true;
-                if (pago) item.estado = 'paga';
                 if (item.estado === 'inadimplente') atrasadas.push(item);
                 if (ano === fimAno && mes === fimMes) atual = item;
                 if (++mes === 13) { mes = 1; ano++; }
@@ -1100,7 +1098,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 87</span>
+                <span class="font-bold">Versão 88</span>
             </footer>
         </div>
 
