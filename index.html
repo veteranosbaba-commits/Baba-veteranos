@@ -608,42 +608,61 @@
             return entrada.dados?.pago === true;
         };
 
-        // A cobrança da temporada começa em 15 de janeiro de 2027. O vencimento é inclusivo até o dia 15 do mês seguinte.
-        window.estadoMensalidade = function(pagamentos, mes, ano = window.getAnoAtual(), hoje = new Date()) {
-            const entrada = window.obterDadosPagamento(pagamentos, ano, mes);
-            if (entrada.dados?.pago === true) return 'paga';
+        // Atletas existentes iniciam em janeiro de 2027; novos iniciam no mês do cadastro.
+        window.inicioMensalidadeAtleta = function(atleta) {
+            const salvo = String(atleta?.inicioMensalidade || '');
+            const match = salvo.match(/^(20\d{2})-(0[1-9]|1[0-2])$/);
+            if (match) {
+                const ano = Number(match[1]), mes = Number(match[2]);
+                if (ano > 2027 || (ano === 2027 && mes >= 1)) return {ano, mes};
+            }
+            return {ano: 2027, mes: 1};
+        };
+        window.estadoMensalidade = function(pagamentos, mes, ano = window.getAnoAtual(), hoje = new Date(), atleta = null) {
             const numeroMes = Number(mes);
             const numeroAno = Number(ano);
             if (!Number.isInteger(numeroMes) || numeroMes < 1 || numeroMes > 12 || !Number.isInteger(numeroAno)) return 'aguardando';
             const agora = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-            const inicioCobranca = new Date(2027, 0, 15);
+            const primeiroMes = window.inicioMensalidadeAtleta(atleta);
+            const inicioTemporada = new Date(2027, 0, 1);
+            const inicioAtleta = new Date(primeiroMes.ano, primeiroMes.mes - 1, 1);
             const competencia = new Date(numeroAno, numeroMes - 1, 1);
-            const primeiraCompetencia = new Date(2027, 0, 1);
-            if (agora < inicioCobranca || competencia < primeiraCompetencia || competencia > agora) return 'aguardando';
-            const vencimento = new Date(numeroAno, numeroMes, 15);
+            if (agora < inicioTemporada || competencia < inicioAtleta || competencia > agora) return 'aguardando';
+            const entrada = window.obterDadosPagamento(pagamentos, numeroMes, numeroAno);
+            if (entrada.dados?.pago === true) return 'paga';
+            const vencimento = new Date(numeroAno, numeroMes - 1, 15);
             return agora > vencimento ? 'inadimplente' : 'pendente';
         };
 
-        // Analisa todas as competências desde o início, não apenas o mês corrente.
-        // Não há data de entrada por atleta no cadastro: a regra inicial é comum a todos.
-        window.resumoMensalidades = function(pagamentos, hoje = new Date()) {
+        // Examina somente as competências desde o mês de início de cada atleta.
+        window.resumoMensalidades = function(pagamentos, hoje = new Date(), atleta = null) {
             const data = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-            const inicio = new Date(2027, 0, 15);
-            const limite = new Date(Math.max(data.getFullYear(), 2027), data.getFullYear() < 2027 ? 0 : data.getMonth(), 1);
+            const inicioTemporada = new Date(2027, 0, 1);
+            const inicioAtleta = window.inicioMensalidadeAtleta(atleta);
+            const primeiroMes = new Date(inicioAtleta.ano, inicioAtleta.mes - 1, 1);
+            const primeiroDiaCompetencia = data < inicioTemporada ? inicioTemporada : primeiroMes;
+            const pendente = (ano, mes) => ({ano, mes: String(mes).padStart(2, '0'), estado: 'pendente'});
+            if (data < inicioTemporada || data < primeiroMes) {
+                const mesInicio = data < inicioTemporada ? {ano: 2027, mes: 1} : inicioAtleta;
+                const atual = {ano: mesInicio.ano, mes: String(mesInicio.mes).padStart(2, '0'), estado: 'aguardando'};
+                return {atual, atrasadas: [], estado: 'aguardando'};
+            }
             const atrasadas = [];
             let atual = null;
-            if (data < inicio) {
-                atual = {ano: 2027, mes: '01', estado: window.estadoMensalidade(pagamentos, '01', 2027, data)};
-            } else {
-                for (let ano = 2027, mes = 1; ano < limite.getFullYear() || (ano === limite.getFullYear() && mes <= limite.getMonth() + 1);) {
-                    const mesFmt = String(mes).padStart(2, '0');
-                    const item = {ano, mes: mesFmt, estado: window.estadoMensalidade(pagamentos, mesFmt, ano, data)};
-                    if (item.estado === 'inadimplente') atrasadas.push(item);
-                    if (ano === limite.getFullYear() && mes === limite.getMonth() + 1) atual = item;
-                    if (++mes === 13) { mes = 1; ano++; }
-                }
+            const inicioAno = primeiroDiaCompetencia.getFullYear();
+            const inicioMes = primeiroDiaCompetencia.getMonth() + 1;
+            const fimAno = data.getFullYear();
+            const fimMes = data.getMonth() + 1;
+            for (let ano = inicioAno, mes = inicioMes; ano < fimAno || (ano === fimAno && mes <= fimMes);) {
+                const mesFmt = String(mes).padStart(2, '0');
+                const item = {ano, mes: mesFmt, estado: window.estadoMensalidade(pagamentos, mesFmt, ano, data, atleta)};
+                const pago = window.obterDadosPagamento(pagamentos, ano, mesFmt).dados?.pago === true;
+                if (pago) item.estado = 'paga';
+                if (item.estado === 'inadimplente') atrasadas.push(item);
+                if (ano === fimAno && mes === fimMes) atual = item;
+                if (++mes === 13) { mes = 1; ano++; }
             }
-            return {atual, atrasadas, estado: atrasadas.length ? 'inadimplente' : atual.estado};
+            return {atual: atual || pendente(fimAno, fimMes), atrasadas, estado: (atual || pendente(fimAno, fimMes)).estado};
         };
 
         window.mesesPtbr = {
@@ -1004,7 +1023,7 @@
                         <h4 class="text-amber-500 font-bold mb-2 flex items-center gap-2">
                             <i class="fa-solid fa-calendar-check"></i> Mensalidade
                         </h4>
-                        <p>A mensalidade é <strong class="text-amber-300">obrigatória no valor de R$ 40,00</strong> e deve ser paga até o dia <strong>15 do mês seguinte</strong> à competência (ex.: janeiro até 15 de fevereiro).</p>
+                        <p>A mensalidade é <strong class="text-amber-300">obrigatória no valor de R$ 40,00</strong> e deve ser paga até o dia <strong>15 de cada mês</strong> (ex.: a mensalidade de janeiro vence em 15 de janeiro).</p>
                     </div>
 
                     <!-- REGRA 3 -->
@@ -1081,7 +1100,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 85</span>
+                <span class="font-bold">Versão 87</span>
             </footer>
         </div>
 
@@ -3003,7 +3022,7 @@
             let pendentesHtml = '', suspensosHtml = '';
             window.atletasCache.forEach(a => {
                 let multasDebito = 0;
-                const resumoMensalidade = window.resumoMensalidades(a.pagamentos);
+                const resumoMensalidade = window.resumoMensalidades(a.pagamentos, new Date(), a);
                 const mensalidadeDebito = resumoMensalidade.atrasadas.length * VALOR_MENSALIDADE;
                 
                 if (a.pagamentos) {
@@ -3147,7 +3166,7 @@
             let html = '';
             filtrados.forEach(a => {
                 const suspenso = (a.amarelos || 0) >= 3 || (a.vermelho || 0) >= 1;
-                const estadoMensalidade = mostrarMensalidade ? window.resumoMensalidades(a.pagamentos).estado : 'aguardando';
+                const estadoMensalidade = mostrarMensalidade ? window.resumoMensalidades(a.pagamentos, new Date(), a).estado : 'aguardando';
                 const statusHtml = mostrarMensalidade
                     ? `<td class="p-1.5 text-[10px] font-black ${estadoMensalidade === 'paga' ? 'text-emerald-400' : estadoMensalidade === 'inadimplente' ? 'text-red-500' : 'text-amber-300'}">${estadoMensalidade === 'paga' ? 'PAGO' : estadoMensalidade === 'inadimplente' ? 'INADIMPLENTE' : estadoMensalidade === 'pendente' ? 'PENDENTE' : 'AGUARDANDO'}</td>`
                     : '';
@@ -3175,7 +3194,7 @@
                 achados.forEach(a => {
                     const mesAtual = window.getMesAtual();
                     const mostrarSituacaoFinanceira = usuarioPodeVerSituacaoFinanceira();
-                    const resumoMensalidade = mostrarSituacaoFinanceira ? window.resumoMensalidades(a.pagamentos) : null;
+                    const resumoMensalidade = mostrarSituacaoFinanceira ? window.resumoMensalidades(a.pagamentos, new Date(), a) : null;
                     const estadoMensalidade = resumoMensalidade?.estado || 'aguardando';
                     const pagoMes = resumoMensalidade?.atual?.estado === 'paga';
                     const mensalidadeAguardando = estadoMensalidade === 'aguardando';
@@ -3660,12 +3679,16 @@
             }
 
             window.cadastroAtletaEmAndamento = true;
+            const hojeCadastro = new Date();
+            const anoCadastro = Math.max(2027, hojeCadastro.getFullYear());
+            const mesCadastro = anoCadastro === 2027 && hojeCadastro.getFullYear() < 2027 ? 1 : hojeCadastro.getMonth() + 1;
+            const inicioMensalidade = `${anoCadastro}-${String(mesCadastro).padStart(2, '0')}`;
             const novoAtleta = {
                 id: 'atleta_' + window.publicRef.child('data/atletas').push().key,
                 nome, camisa, time, gols: 0, amarelos: 0, vermelho: 0,
-                histAmarelos: 0, histVermelhos: 0, pagamentos: {}
+                histAmarelos: 0, histVermelhos: 0, pagamentos: {}, inicioMensalidade
             };
-            const camposPublicos = ['id', 'nome', 'camisa', 'time', 'gols', 'amarelos', 'vermelho', 'histAmarelos', 'histVermelhos'];
+            const camposPublicos = ['id', 'nome', 'camisa', 'time', 'gols', 'amarelos', 'vermelho', 'histAmarelos', 'histVermelhos', 'inicioMensalidade'];
             const atletaPublico = Object.fromEntries(camposPublicos.map(campo => [campo, novoAtleta[campo]]));
             const atletaPrivado = { pagamentos: {} };
             const ordemTimes = { CFC: 0, CAP: 1 };
@@ -5186,7 +5209,7 @@
                 const numeroMes = Number(correspondencia[2]);
                 if (numeroMes < 1 || numeroMes > 12) return null;
                 const nomeMes = window.mesesPtbr?.[String(numeroMes).padStart(2, '0')] || String(numeroMes);
-                const vencimento = new Date(ano, numeroMes, 15);
+                const vencimento = new Date(ano, numeroMes - 1, 15);
                 const mesDoVencimento = window.mesesPtbr?.[String(vencimento.getMonth() + 1).padStart(2, '0')] || '';
                 return {
                     vencimento,
@@ -5194,14 +5217,14 @@
                     prazo: `15 de ${mesDoVencimento} de ${vencimento.getFullYear()}`
                 };
             };
-            const resumoMensalidade = window.resumoMensalidades(pagamentos, hojeSemHora);
+            const resumoMensalidade = window.resumoMensalidades(pagamentos, hojeSemHora, athlete);
             const competenciaAtual = obterCompetencia(`${resumoMensalidade.atual.ano}-${resumoMensalidade.atual.mes}`);
             const estadoAtual = resumoMensalidade.atual.estado;
             const mensalidadePaga = estadoAtual === 'paga';
             const mensalidadeVencida = estadoAtual === 'inadimplente';
             const mensalidadeAguardando = estadoAtual === 'aguardando';
             const tituloMesAtual = competenciaAtual?.titulo || `${window.mesesPtbr?.[mesAtual] || mesAtual} ${agora.getFullYear()}`;
-            const prazoMesAtual = competenciaAtual?.prazo || 'dia 15 do mês seguinte';
+            const prazoMesAtual = competenciaAtual?.prazo || 'dia 15 deste mês';
 
             addLine('Atleta', athlete.nome || '—', 'font-bold text-white');
 
@@ -5243,7 +5266,7 @@
             detalheMensalidade.textContent = mensalidadePaga
                 ? `Pagamento de ${tituloMesAtual} registrado.`
                 : mensalidadeAguardando
-                    ? 'A cobrança da temporada começa em 15 de janeiro de 2027.'
+                    ? 'A situação muda para PENDENTE em 1º de janeiro de 2027.'
                     : mensalidadeVencida
                         ? `Prazo de quitação: ${prazoMesAtual}. O pagamento ainda não foi confirmado.`
                         : `Pagamento em aberto. Prazo para quitar: até ${prazoMesAtual}.`;
@@ -5271,7 +5294,7 @@
                 const info = pagamentos[mes] || {};
                 const competencia = obterCompetencia(mes);
                 const periodoPagamento = window.detalharChavePagamento(mes);
-                const estadoHistorico = periodoPagamento ? window.estadoMensalidade(pagamentos, periodoPagamento.mes, periodoPagamento.ano, hojeSemHora) : 'aguardando';
+                const estadoHistorico = periodoPagamento ? window.estadoMensalidade(pagamentos, periodoPagamento.mes, periodoPagamento.ano, hojeSemHora, athlete) : 'aguardando';
                 const paga = estadoHistorico === 'paga';
                 const vencida = estadoHistorico === 'inadimplente';
                 const linha = document.createElement('div');
@@ -6479,7 +6502,7 @@
             
             // Verifica inadimplentes
             const inadimplentes = window.atletasCache.filter(a => {
-                return window.resumoMensalidades(a.pagamentos).atrasadas.length > 0;
+                return window.resumoMensalidades(a.pagamentos, new Date(), a).atrasadas.length > 0;
             });
             
             if (inadimplentes.length > 0) {
@@ -6494,7 +6517,7 @@
                         camisa: a.camisa || '',
                         time: a.time || '',
                         valor: '—',
-                        motivo: `Mensalidade(s) vencida(s): ${window.resumoMensalidades(a.pagamentos).atrasadas.map(item => `${item.mes}/${item.ano}`).join(', ')}`,
+                        motivo: `Mensalidade(s) vencida(s): ${window.resumoMensalidades(a.pagamentos, new Date(), a).atrasadas.map(item => `${item.mes}/${item.ano}`).join(', ')}`,
                         status: '🔴 Inadimplente'
                     }));
                     window.adicionarNotificacao(
@@ -6620,10 +6643,10 @@
             const mesNome = window.mesesPtbr ? window.mesesPtbr[mesAtual] : mesAtual;
             
             const pendentes = window.atletasCache.filter(a => {
-                const resumo = window.resumoMensalidades(a.pagamentos);
+                const resumo = window.resumoMensalidades(a.pagamentos, new Date(), a);
                 return resumo.atrasadas.length > 0 || resumo.atual.estado === 'pendente';
             });
-            const inadimplentes = pendentes.filter(a => window.resumoMensalidades(a.pagamentos).atrasadas.length > 0);
+            const inadimplentes = pendentes.filter(a => window.resumoMensalidades(a.pagamentos, new Date(), a).atrasadas.length > 0);
             document.getElementById('notif-pendentes-resumo').textContent =
                 `${pendentes.length} atleta(s) com mensalidade em aberto`;
             
@@ -6662,7 +6685,7 @@
                         if (a.pagamentos) Object.values(a.pagamentos).forEach(d => {
                             if (d.multas) d.multas.forEach(ml => { if (!ml.paga) multas += Number(ml.valor); });
                         });
-                        const debito = window.resumoMensalidades(a.pagamentos).atrasadas.length * VALOR_MENSALIDADE + multas;
+                        const debito = window.resumoMensalidades(a.pagamentos, new Date(), a).atrasadas.length * VALOR_MENSALIDADE + multas;
                         return `<div class="flex justify-between items-center py-2">
                             <span class="text-stone-300 font-bold">${a.nome} <span class="text-[9px] text-stone-500">(${a.time === 'CAP' ? 'CAP' : 'CFC'})</span></span>
                             <span class="text-[10px] font-mono font-black ${multas > 0 ? 'text-orange-400' : 'text-red-400'}">R$ ${debito.toFixed(2)}</span>
@@ -6714,7 +6737,7 @@
             
             if (tipo === 'pendentes') {
                 alvos = window.atletasCache.filter(a => {
-                    const resumo = window.resumoMensalidades(a.pagamentos);
+                    const resumo = window.resumoMensalidades(a.pagamentos, new Date(), a);
                     return resumo.atrasadas.length > 0 || resumo.atual.estado === 'pendente';
                 });
                 titulo = '📬 Cobrança de mensalidades em aberto';
@@ -6796,7 +6819,7 @@
                     const nomes = destinatarios.slice(0, 3).map(a => a.nome).join(', ');
                     const resto = destinatarios.length > 3 ? ` e mais ${destinatarios.length - 3}` : '';
                     msgNotif = `Mensalidade pendente para: ${nomes}${resto}.`;
-                    detalhes = destinatarios.map(a => { const resumo = window.resumoMensalidades(a.pagamentos); return {nome: a.nome, camisa: a.camisa, time: a.time, motivo: resumo.atrasadas.length ? `Vencidas: ${resumo.atrasadas.map(item => `${item.mes}/${item.ano}`).join(', ')}` : `Mensalidade ${resumo.atual.mes}/${resumo.atual.ano}`, status: resumo.atrasadas.length ? '🔴 Vencida' : '🟡 Pendente'}; });
+                    detalhes = destinatarios.map(a => { const resumo = window.resumoMensalidades(a.pagamentos, new Date(), a); return {nome: a.nome, camisa: a.camisa, time: a.time, motivo: resumo.atrasadas.length ? `Vencidas: ${resumo.atrasadas.map(item => `${item.mes}/${item.ano}`).join(', ')}` : `Mensalidade ${resumo.atual.mes}/${resumo.atual.ano}`, status: resumo.atrasadas.length ? '🔴 Vencida' : '🟡 Pendente'}; });
                 } else if (tipo === 'multas') {
                     tituloNotif = '💰 Cobrança de Multas';
                     const nomes = destinatarios.slice(0, 3).map(a => a.nome).join(', ');
