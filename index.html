@@ -618,11 +618,34 @@
             const agora = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
             const inicioCobranca = new Date(2027, 0, 15);
             const competencia = new Date(numeroAno, numeroMes - 1, 1);
-            if (agora < inicioCobranca || competencia < inicioCobranca || competencia > agora) return 'aguardando';
+            const primeiraCompetencia = new Date(2027, 0, 1);
+            if (agora < inicioCobranca || competencia < primeiraCompetencia || competencia > agora) return 'aguardando';
             const vencimento = new Date(numeroAno, numeroMes, 15);
             return agora > vencimento ? 'inadimplente' : 'pendente';
         };
-        
+
+        // Analisa todas as competências desde o início, não apenas o mês corrente.
+        // Não há data de entrada por atleta no cadastro: a regra inicial é comum a todos.
+        window.resumoMensalidades = function(pagamentos, hoje = new Date()) {
+            const data = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+            const inicio = new Date(2027, 0, 15);
+            const limite = new Date(Math.max(data.getFullYear(), 2027), data.getFullYear() < 2027 ? 0 : data.getMonth(), 1);
+            const atrasadas = [];
+            let atual = null;
+            if (data < inicio) {
+                atual = {ano: 2027, mes: '01', estado: window.estadoMensalidade(pagamentos, '01', 2027, data)};
+            } else {
+                for (let ano = 2027, mes = 1; ano < limite.getFullYear() || (ano === limite.getFullYear() && mes <= limite.getMonth() + 1);) {
+                    const mesFmt = String(mes).padStart(2, '0');
+                    const item = {ano, mes: mesFmt, estado: window.estadoMensalidade(pagamentos, mesFmt, ano, data)};
+                    if (item.estado === 'inadimplente') atrasadas.push(item);
+                    if (ano === limite.getFullYear() && mes === limite.getMonth() + 1) atual = item;
+                    if (++mes === 13) { mes = 1; ano++; }
+                }
+            }
+            return {atual, atrasadas, estado: atrasadas.length ? 'inadimplente' : atual.estado};
+        };
+
         window.mesesPtbr = {
             "01":"Janeiro","02":"Fevereiro","03":"Março","04":"Abril","05":"Maio","06":"Junho",
             "07":"Julho","08":"Agosto","09":"Setembro","10":"Outubro","11":"Novembro","12":"Dezembro"
@@ -1058,7 +1081,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 84</span>
+                <span class="font-bold">Versão 85</span>
             </footer>
         </div>
 
@@ -1081,7 +1104,7 @@
                 <div id="alertas-inadimplentes" class="bg-stone-900/95 rounded-2xl border border-stone-700 p-5 shadow-xl">
                     <div class="mb-4 pb-2 border-b border-stone-800">
                         <h4 class="font-black text-red-500 uppercase tracking-wide text-xs">
-                            <i class="fa-solid fa-triangle-exclamation mr-2"></i>Inadimplentes (Mês Atual)
+                            <i class="fa-solid fa-triangle-exclamation mr-2"></i>Mensalidades vencidas e multas em aberto
                         </h4>
                     </div>
                     <ul id="dash-pendentes" class="divide-y divide-stone-800 text-sm max-h-80 overflow-y-auto"></ul>
@@ -2980,9 +3003,8 @@
             let pendentesHtml = '', suspensosHtml = '';
             window.atletasCache.forEach(a => {
                 let multasDebito = 0;
-                let mensalidadeDebito = 0;
-                const estadoMensalidade = window.estadoMensalidade(a.pagamentos, window.getMesAtual(), window.getAnoAtual());
-                if (estadoMensalidade === 'inadimplente') mensalidadeDebito = VALOR_MENSALIDADE;
+                const resumoMensalidade = window.resumoMensalidades(a.pagamentos);
+                const mensalidadeDebito = resumoMensalidade.atrasadas.length * VALOR_MENSALIDADE;
                 
                 if (a.pagamentos) {
                     Object.keys(a.pagamentos).forEach(m => {
@@ -2997,7 +3019,7 @@
                 if (totalDebito > 0) {
                     let detalhes = [];
                     if (mensalidadeDebito > 0) {
-                        detalhes.push(`<span class="text-red-500 font-black">MENSALIDADE R$ ${mensalidadeDebito.toFixed(2)}</span>`);
+                        detalhes.push(`<span class="text-red-500 font-black">MENSALIDADE VENCIDA (${resumoMensalidade.atrasadas.length}) R$ ${mensalidadeDebito.toFixed(2)}</span>`);
                     }
                     if (multasDebito > 0) {
                         detalhes.push(`<span class="text-orange-500 font-black">MULTA R$ ${multasDebito.toFixed(2)}</span>`);
@@ -3125,7 +3147,7 @@
             let html = '';
             filtrados.forEach(a => {
                 const suspenso = (a.amarelos || 0) >= 3 || (a.vermelho || 0) >= 1;
-                const estadoMensalidade = mostrarMensalidade ? window.estadoMensalidade(a.pagamentos, window.getMesAtual(), window.getAnoAtual()) : 'aguardando';
+                const estadoMensalidade = mostrarMensalidade ? window.resumoMensalidades(a.pagamentos).estado : 'aguardando';
                 const statusHtml = mostrarMensalidade
                     ? `<td class="p-1.5 text-[10px] font-black ${estadoMensalidade === 'paga' ? 'text-emerald-400' : estadoMensalidade === 'inadimplente' ? 'text-red-500' : 'text-amber-300'}">${estadoMensalidade === 'paga' ? 'PAGO' : estadoMensalidade === 'inadimplente' ? 'INADIMPLENTE' : estadoMensalidade === 'pendente' ? 'PENDENTE' : 'AGUARDANDO'}</td>`
                     : '';
@@ -3153,11 +3175,13 @@
                 achados.forEach(a => {
                     const mesAtual = window.getMesAtual();
                     const mostrarSituacaoFinanceira = usuarioPodeVerSituacaoFinanceira();
-                    const estadoMensalidade = mostrarSituacaoFinanceira ? window.estadoMensalidade(a.pagamentos, mesAtual, window.getAnoAtual()) : 'aguardando';
-                    const pagoMes = estadoMensalidade === 'paga';
+                    const resumoMensalidade = mostrarSituacaoFinanceira ? window.resumoMensalidades(a.pagamentos) : null;
+                    const estadoMensalidade = resumoMensalidade?.estado || 'aguardando';
+                    const pagoMes = resumoMensalidade?.atual?.estado === 'paga';
                     const mensalidadeAguardando = estadoMensalidade === 'aguardando';
+                    const mensalidadeAtualAguardando = resumoMensalidade?.atual?.estado === 'aguardando';
                     const mensalidadeInadimplente = estadoMensalidade === 'inadimplente';
-                    const rotuloStatusMensalidade = estadoMensalidade === 'paga' ? 'ADIMPLENTE' : mensalidadeInadimplente ? 'INADIMPLENTE' : mensalidadeAguardando ? 'AGUARDANDO INÍCIO' : 'PENDENTE';
+                    const rotuloStatusMensalidade = mensalidadeInadimplente ? 'INADIMPLENTE' : estadoMensalidade === 'paga' ? 'ADIMPLENTE' : mensalidadeAguardando ? 'AGUARDANDO INÍCIO' : 'PENDENTE';
                     
                     let multasHtml = "";
                     let totalMultasAberto = 0;
@@ -3216,7 +3240,7 @@
                                 <p class="text-[9px] text-stone-500 font-bold uppercase tracking-wider">${a.time} | CAMISA #${a.camisa}</p>
                             </div>
                             ${mostrarSituacaoFinanceira ? `<div class="text-right">
-                                <span class="px-2 py-0.5 rounded text-[9px] font-black ${pagoMes ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : mensalidadeInadimplente ? 'bg-red-500/20 text-red-500 border border-red-500/30' : mensalidadeAguardando ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">
+                                <span class="px-2 py-0.5 rounded text-[9px] font-black ${mensalidadeInadimplente ? 'bg-red-500/20 text-red-500 border border-red-500/30' : pagoMes ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : mensalidadeAguardando ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">
                                     ${rotuloStatusMensalidade}
                                 </span>
                             </div>` : ''}
@@ -3240,9 +3264,10 @@
                             <p class="text-[10px] font-black text-stone-500 uppercase">Situação Financeira</p>
                             
                             <div class="flex justify-between items-center bg-black/20 p-2 rounded-lg border border-stone-800/50">
-                                <span class="text-stone-300">Mensalidade (${window.mesesPtbr?.[mesAtual]?.slice(0, 3) || mesAtual}):</span>
-                                <span class="font-black ${pagoMes ? 'text-emerald-400' : mensalidadeInadimplente ? 'text-red-500' : mensalidadeAguardando ? 'text-sky-300' : 'text-amber-300'} font-mono">${pagoMes ? 'PAGA' : mensalidadeAguardando ? 'AGUARDANDO INÍCIO' : (mensalidadeInadimplente ? 'INADIMPLENTE · ' : 'PENDENTE · ') + 'R$ ' + formatarValorMensalidade()}</span>
+                                <span class="text-stone-300">Mensalidade (${window.mesesPtbr?.[resumoMensalidade.atual.mes]?.slice(0, 3) || resumoMensalidade.atual.mes}/${resumoMensalidade.atual.ano}):</span>
+                                <span class="font-black ${pagoMes ? 'text-emerald-400' : mensalidadeAtualAguardando ? 'text-sky-300' : 'text-amber-300'} font-mono">${pagoMes ? 'PAGA' : mensalidadeAtualAguardando ? 'AGUARDANDO INÍCIO' : 'PENDENTE · R$ ' + formatarValorMensalidade()}</span>
                             </div>
+                            ${mensalidadeInadimplente ? `<p class="text-red-400 font-bold">${resumoMensalidade.atrasadas.length} mensalidade(s) vencida(s): ${resumoMensalidade.atrasadas.map(item => `${item.mes}/${item.ano}`).join(', ')} · R$ ${(resumoMensalidade.atrasadas.length * VALOR_MENSALIDADE).toFixed(2)}</p>` : ''}
                             
                             <div class="bg-black/20 p-2 rounded-lg border border-stone-800/50">
                                 <p class="text-[9px] font-bold text-orange-500 uppercase mb-1 flex justify-between">
@@ -5169,8 +5194,9 @@
                     prazo: `15 de ${mesDoVencimento} de ${vencimento.getFullYear()}`
                 };
             };
-            const competenciaAtual = obterCompetencia(`${agora.getFullYear()}-${mesAtual}`);
-            const estadoAtual = window.estadoMensalidade(pagamentos, mesAtual, agora.getFullYear(), hojeSemHora);
+            const resumoMensalidade = window.resumoMensalidades(pagamentos, hojeSemHora);
+            const competenciaAtual = obterCompetencia(`${resumoMensalidade.atual.ano}-${resumoMensalidade.atual.mes}`);
+            const estadoAtual = resumoMensalidade.atual.estado;
             const mensalidadePaga = estadoAtual === 'paga';
             const mensalidadeVencida = estadoAtual === 'inadimplente';
             const mensalidadeAguardando = estadoAtual === 'aguardando';
@@ -5223,6 +5249,12 @@
                         : `Pagamento em aberto. Prazo para quitar: até ${prazoMesAtual}.`;
             destaqueMensalidade.appendChild(detalheMensalidade);
             content.appendChild(destaqueMensalidade);
+            if (resumoMensalidade.atrasadas.length) {
+                const aviso = document.createElement('p');
+                aviso.className = 'rounded-lg border border-red-500/60 bg-red-950/60 p-3 font-bold text-red-200';
+                aviso.textContent = `INADIMPLENTE: mensalidade(s) vencida(s) de ${resumoMensalidade.atrasadas.map(item => `${item.mes}/${item.ano}`).join(', ')}. Total: R$ ${(resumoMensalidade.atrasadas.length * VALOR_MENSALIDADE).toFixed(2)}.`;
+                content.appendChild(aviso);
+            }
 
             addLine('Time', athlete.time || '—');
             addLine('Camisa', athlete.camisa ?? '—');
@@ -6447,7 +6479,7 @@
             
             // Verifica inadimplentes
             const inadimplentes = window.atletasCache.filter(a => {
-                return window.estadoMensalidade(a.pagamentos, mesAtual, window.getAnoAtual()) === 'inadimplente';
+                return window.resumoMensalidades(a.pagamentos).atrasadas.length > 0;
             });
             
             if (inadimplentes.length > 0) {
@@ -6462,12 +6494,12 @@
                         camisa: a.camisa || '',
                         time: a.time || '',
                         valor: '—',
-                        motivo: `Mensalidade de ${mesNome} vencida`,
+                        motivo: `Mensalidade(s) vencida(s): ${window.resumoMensalidades(a.pagamentos).atrasadas.map(item => `${item.mes}/${item.ano}`).join(', ')}`,
                         status: '🔴 Inadimplente'
                     }));
                     window.adicionarNotificacao(
                         `${inadimplentes.length} atleta(s) inadimplente(s)`,
-                        `${nomes}${resto} — Mensalidade de ${mesNome} vencida.`,
+                        `${nomes}${resto} — Há mensalidades vencidas.`,
                         'cobranca',
                         '',
                         detalhes
@@ -6588,11 +6620,12 @@
             const mesNome = window.mesesPtbr ? window.mesesPtbr[mesAtual] : mesAtual;
             
             const pendentes = window.atletasCache.filter(a => {
-                const estado = window.estadoMensalidade(a.pagamentos, mesAtual, window.getAnoAtual());
-                return estado === 'pendente' || estado === 'inadimplente';
+                const resumo = window.resumoMensalidades(a.pagamentos);
+                return resumo.atrasadas.length > 0 || resumo.atual.estado === 'pendente';
             });
-            document.getElementById('notif-pendentes-resumo').textContent = 
-                `${pendentes.length} atleta(s) - Mensalidade ${mesNome}`;
+            const inadimplentes = pendentes.filter(a => window.resumoMensalidades(a.pagamentos).atrasadas.length > 0);
+            document.getElementById('notif-pendentes-resumo').textContent =
+                `${pendentes.length} atleta(s) com mensalidade em aberto`;
             
             const comMultas = window.atletasCache.filter(a => {
                 if (!a.pagamentos) return false;
@@ -6622,14 +6655,14 @@
             // Inadimplentes
             const listaInad = document.getElementById('notif-lista-inadimplentes');
             if (listaInad) {
-                listaInad.innerHTML = pendentes.length === 0
-                    ? '<div class="text-emerald-400 text-[10px] py-2 italic">🎉 Todos pagaram este mês!</div>'
-                    : pendentes.map(a => {
+                listaInad.innerHTML = inadimplentes.length === 0
+                    ? '<div class="text-emerald-400 text-[10px] py-2 italic">Nenhuma mensalidade vencida.</div>'
+                    : inadimplentes.map(a => {
                         let multas = 0;
                         if (a.pagamentos) Object.values(a.pagamentos).forEach(d => {
                             if (d.multas) d.multas.forEach(ml => { if (!ml.paga) multas += Number(ml.valor); });
                         });
-                        const debito = multas > 0 ? VALOR_MENSALIDADE + multas : VALOR_MENSALIDADE;
+                        const debito = window.resumoMensalidades(a.pagamentos).atrasadas.length * VALOR_MENSALIDADE + multas;
                         return `<div class="flex justify-between items-center py-2">
                             <span class="text-stone-300 font-bold">${a.nome} <span class="text-[9px] text-stone-500">(${a.time === 'CAP' ? 'CAP' : 'CFC'})</span></span>
                             <span class="text-[10px] font-mono font-black ${multas > 0 ? 'text-orange-400' : 'text-red-400'}">R$ ${debito.toFixed(2)}</span>
@@ -6681,10 +6714,10 @@
             
             if (tipo === 'pendentes') {
                 alvos = window.atletasCache.filter(a => {
-                    const estado = window.estadoMensalidade(a.pagamentos, mesAtual, window.getAnoAtual());
-                    return estado === 'pendente' || estado === 'inadimplente';
+                    const resumo = window.resumoMensalidades(a.pagamentos);
+                    return resumo.atrasadas.length > 0 || resumo.atual.estado === 'pendente';
                 });
-                titulo = `📬 Cobrança de Mensalidade - ${mesNome.toUpperCase()}`;
+                titulo = '📬 Cobrança de mensalidades em aberto';
                 corpo = alvos.map(a => `• ${a.nome} (${a.time === 'CAP' ? 'CAP' : 'CFC'})`).join('\n');
                 if (!corpo) corpo = 'Nenhum atleta pendente.';
                 if (customText) customText.classList.add('hidden');
@@ -6763,7 +6796,7 @@
                     const nomes = destinatarios.slice(0, 3).map(a => a.nome).join(', ');
                     const resto = destinatarios.length > 3 ? ` e mais ${destinatarios.length - 3}` : '';
                     msgNotif = `Mensalidade pendente para: ${nomes}${resto}.`;
-                    detalhes = destinatarios.map(a => ({nome: a.nome, camisa: a.camisa, time: a.time, motivo: 'Mensalidade', status: '🔴 Pendente'}));
+                    detalhes = destinatarios.map(a => { const resumo = window.resumoMensalidades(a.pagamentos); return {nome: a.nome, camisa: a.camisa, time: a.time, motivo: resumo.atrasadas.length ? `Vencidas: ${resumo.atrasadas.map(item => `${item.mes}/${item.ano}`).join(', ')}` : `Mensalidade ${resumo.atual.mes}/${resumo.atual.ano}`, status: resumo.atrasadas.length ? '🔴 Vencida' : '🟡 Pendente'}; });
                 } else if (tipo === 'multas') {
                     tituloNotif = '💰 Cobrança de Multas';
                     const nomes = destinatarios.slice(0, 3).map(a => a.nome).join(', ');
