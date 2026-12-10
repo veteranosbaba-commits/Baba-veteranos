@@ -608,7 +608,7 @@
             return entrada.dados?.pago === true;
         };
 
-        // A cobrança da temporada começa em janeiro de 2027. O vencimento é inclusivo até o dia 15 do mês seguinte.
+        // A cobrança da temporada começa em 15 de janeiro de 2027. O vencimento é inclusivo até o dia 15 do mês seguinte.
         window.estadoMensalidade = function(pagamentos, mes, ano = window.getAnoAtual(), hoje = new Date()) {
             const entrada = window.obterDadosPagamento(pagamentos, ano, mes);
             if (entrada.dados?.pago === true) return 'paga';
@@ -616,7 +616,7 @@
             const numeroAno = Number(ano);
             if (!Number.isInteger(numeroMes) || numeroMes < 1 || numeroMes > 12 || !Number.isInteger(numeroAno)) return 'aguardando';
             const agora = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-            const inicioCobranca = new Date(2027, 0, 1);
+            const inicioCobranca = new Date(2027, 0, 15);
             const competencia = new Date(numeroAno, numeroMes - 1, 1);
             if (agora < inicioCobranca || competencia < inicioCobranca || competencia > agora) return 'aguardando';
             const vencimento = new Date(numeroAno, numeroMes, 15);
@@ -1058,7 +1058,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 83</span>
+                <span class="font-bold">Versão 84</span>
             </footer>
         </div>
 
@@ -5217,7 +5217,7 @@
             detalheMensalidade.textContent = mensalidadePaga
                 ? `Pagamento de ${tituloMesAtual} registrado.`
                 : mensalidadeAguardando
-                    ? 'A cobrança da temporada começa em janeiro de 2027.'
+                    ? 'A cobrança da temporada começa em 15 de janeiro de 2027.'
                     : mensalidadeVencida
                         ? `Prazo de quitação: ${prazoMesAtual}. O pagamento ainda não foi confirmado.`
                         : `Pagamento em aberto. Prazo para quitar: até ${prazoMesAtual}.`;
