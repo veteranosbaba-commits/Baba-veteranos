@@ -1043,7 +1043,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 80</span>
+                <span class="font-bold">Versão 81</span>
             </footer>
         </div>
 
@@ -7201,6 +7201,7 @@
             window.addEventListener('beforeinstallprompt', event => {
                 event.preventDefault();
                 installPromptEvent = event;
+                installButton.textContent = 'Adicionar à tela inicial';
                 installButton.classList.remove('hidden');
             });
             window.addEventListener('appinstalled', () => {
@@ -7208,7 +7209,18 @@
                 close();
             });
             document.addEventListener('DOMContentLoaded', () => {
+                const installLinkMode = new URLSearchParams(window.location.search).get('instalar') === '1';
                 if (isStandalone()) return;
+                help.textContent = instructions();
+                if (installLinkMode) {
+                    if (installPromptEvent) {
+                        installButton.textContent = 'Adicionar à tela inicial';
+                        installButton.classList.remove('hidden');
+                    }
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    return;
+                }
                 let opens = 0;
                 try {
                     if (localStorage.getItem(installedKey) === '1') return;
@@ -7217,8 +7229,10 @@
                     if (opens >= 2) return;
                     localStorage.setItem(storageKey, String(opens + 1));
                 } catch (_) { return; }
-                help.textContent = instructions();
-                if (installPromptEvent) installButton.classList.remove('hidden');
+                if (installPromptEvent) {
+                    installButton.textContent = 'Adicionar à tela inicial';
+                    installButton.classList.remove('hidden');
+                }
                 setTimeout(() => {
                     if (isStandalone()) return;
                     modal.classList.remove('hidden');
