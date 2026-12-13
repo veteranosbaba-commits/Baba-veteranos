@@ -1098,7 +1098,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 93</span>
+                <span class="font-bold">Versão 94</span>
             </footer>
         </div>
 
@@ -5336,8 +5336,10 @@
             valorMensalidade.textContent = `R$ ${formatarValorMensalidade()}`;
             destaqueMensalidade.appendChild(valorMensalidade);
 
+            const linhaDetalhePagamento = document.createElement('div');
+            linhaDetalhePagamento.className = 'mt-1 flex flex-wrap items-center justify-between gap-3';
             const detalheMensalidade = document.createElement('p');
-            detalheMensalidade.className = `mt-1 text-xs font-bold ${mensalidadePaga ? 'text-emerald-200' : mensalidadeVencida ? 'text-red-200' : mensalidadeAguardando ? 'text-sky-100' : 'text-amber-100'}`;
+            detalheMensalidade.className = `text-xs font-bold ${mensalidadePaga ? 'text-emerald-200' : mensalidadeVencida ? 'text-red-200' : mensalidadeAguardando ? 'text-sky-100' : 'text-amber-100'}`;
             detalheMensalidade.textContent = mensalidadePaga
                 ? `Pagamento de ${tituloMesAtual} registrado.`
                 : mensalidadeAguardando
@@ -5345,31 +5347,15 @@
                     : mensalidadeVencida
                         ? `Prazo de quitação: ${prazoMesAtual}. O pagamento ainda não foi confirmado.`
                         : `Pagamento em aberto. Prazo para quitar: até ${prazoMesAtual}.`;
-            destaqueMensalidade.appendChild(detalheMensalidade);
-            content.appendChild(destaqueMensalidade);
-
-            const cartaoPix = document.createElement('section');
-            cartaoPix.className = 'mt-3 rounded-xl border border-sky-700/70 bg-sky-950/40 p-4';
-            cartaoPix.setAttribute('aria-label', 'Pagamento da mensalidade via Pix');
-            const tituloPix = document.createElement('p');
-            tituloPix.className = 'font-black uppercase tracking-wide text-sky-200';
-            tituloPix.textContent = 'Pagar mensalidade via Pix';
-            const recebedorPix = document.createElement('p');
-            recebedorPix.className = 'mt-2 text-xs text-stone-200';
-            recebedorPix.textContent = `Recebedor: ${NOME_RECEBEDOR_PIX}`;
-            const chavePix = document.createElement('p');
-            chavePix.className = 'mt-1 break-all font-mono text-sm font-bold text-white';
-            chavePix.textContent = CHAVE_PIX_MENSALIDADE;
-            const instrucaoPix = document.createElement('p');
-            instrucaoPix.className = 'mt-2 text-[11px] leading-relaxed text-stone-300';
-            instrucaoPix.textContent = `Valor da mensalidade: R$ ${formatarValorMensalidade()}. Copie a chave e cole no app do seu banco em Pix por chave. O app não confirma o pagamento automaticamente.`;
             const botaoPix = document.createElement('button');
             botaoPix.type = 'button';
-            botaoPix.className = 'mt-3 w-full rounded-lg bg-sky-400 px-4 py-3 text-xs font-black uppercase text-sky-950 hover:bg-sky-300';
-            botaoPix.textContent = 'Pagar via Pix · Copiar chave';
+            botaoPix.className = 'shrink-0 rounded-lg bg-sky-400 px-4 py-2 text-xs font-black uppercase text-sky-950 hover:bg-sky-300';
+            botaoPix.textContent = 'Pagar';
+            botaoPix.setAttribute('aria-label', 'Copiar chave Pix para pagar a mensalidade');
             botaoPix.addEventListener('click', window.copiarChavePixMensalidade);
-            cartaoPix.append(tituloPix, recebedorPix, chavePix, instrucaoPix, botaoPix);
-            content.appendChild(cartaoPix);
+            linhaDetalhePagamento.append(detalheMensalidade, botaoPix);
+            destaqueMensalidade.appendChild(linhaDetalhePagamento);
+            content.appendChild(destaqueMensalidade);
 
             if (resumoMensalidade.atrasadas.length) {
                 const aviso = document.createElement('p');
