@@ -1098,7 +1098,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 95</span>
+                <span class="font-bold">Versão 96</span>
             </footer>
         </div>
 
@@ -1814,14 +1814,6 @@
             } catch (erro) {
                 window.mostrarToast?.('Não consegui copiar automaticamente. Chave Pix: ' + CHAVE_PIX_MENSALIDADE, true);
             }
-        };
-        window.abrirWhatsAppConfirmacaoMensalidade = function(nomeAtleta, competencia) {
-            const telefone = CHAVE_PIX_MENSALIDADE.replace(/\D/g, '');
-            const nome = String(nomeAtleta || 'Atleta').trim();
-            const periodo = String(competencia || 'mensalidade atual').trim();
-            const mensagem = `Olá, Ancelmo! Fiz o pagamento via Pix da mensalidade de ${periodo} do Baba Veteranos. Meu nome é ${nome}. Vou enviar o comprovante nesta conversa. Quando puder, por favor, confira o recebimento. Obrigado!`;
-            const url = `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`;
-            window.open(url, '_blank', 'noopener,noreferrer');
         };
         const obterDataLocalISO = () => {
             const hoje = new Date();
@@ -5363,15 +5355,6 @@
             botaoPix.addEventListener('click', window.copiarChavePixMensalidade);
             linhaDetalhePagamento.append(detalheMensalidade, botaoPix);
             destaqueMensalidade.appendChild(linhaDetalhePagamento);
-            if (!mensalidadePaga && !mensalidadeAguardando) {
-                const botaoWhatsApp = document.createElement('button');
-                botaoWhatsApp.type = 'button';
-                botaoWhatsApp.className = 'mt-3 w-full rounded-lg border border-emerald-600 bg-emerald-950/50 px-4 py-2.5 text-xs font-black uppercase text-emerald-200 hover:bg-emerald-900';
-                botaoWhatsApp.textContent = 'Avisar pagamento no WhatsApp';
-                botaoWhatsApp.setAttribute('aria-label', 'Abrir WhatsApp para avisar o recebedor do pagamento');
-                botaoWhatsApp.addEventListener('click', () => window.abrirWhatsAppConfirmacaoMensalidade(athlete.nome, tituloMesAtual));
-                destaqueMensalidade.appendChild(botaoWhatsApp);
-            }
             content.appendChild(destaqueMensalidade);
 
             if (resumoMensalidade.atrasadas.length) {
