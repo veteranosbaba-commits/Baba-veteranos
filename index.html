@@ -1098,7 +1098,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 88</span>
+                <span class="font-bold">Versão 89</span>
             </footer>
         </div>
 
@@ -1243,7 +1243,7 @@
                     <h4 class="font-bold text-gray-200 text-xs uppercase mb-3">Cadastrar Jogador</h4>
                     <form id="form-cadastro-atleta" onsubmit="window.cadastrarAtleta(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3">
                         <input type="text" id="cad-nome" placeholder="Nome" required class="bg-stone-800 border border-stone-600 p-2 rounded-lg text-xs text-white outline-none">
-                        <input type="number" id="cad-camisa" placeholder="Nº" required class="bg-stone-800 border border-stone-600 p-2 rounded-lg text-xs text-white outline-none">
+                        <input type="number" id="cad-camisa" placeholder="Nº" min="0" max="100" step="1" required class="bg-stone-800 border border-stone-600 p-2 rounded-lg text-xs text-white outline-none">
                         
                         <select id="cad-time" required class="bg-stone-800 border border-stone-600 p-2 rounded-lg text-xs text-stone-300 outline-none">
                             <option value="">Clube...</option>
@@ -3661,7 +3661,7 @@
             const time = document.getElementById('cad-time')?.value;
 
             if (!nome || isNaN(camisa) || !time) { window.mostrarToast('Preencha todos os campos!', true); return; }
-            if (camisa < 0 || camisa > 99) { window.mostrarToast('Número da camisa deve ser entre 0 e 99!', true); return; }
+            if (camisa < 0 || camisa > 100 || !Number.isInteger(camisa)) { window.mostrarToast('Número da camisa deve ser entre 0 e 100!', true); return; }
             if (!window.isAdminLogado || !window.authRef?.currentUser || !window.publicRef || !window.privateRef) {
                 window.mostrarToast('Apenas um administrador autenticado pode cadastrar atletas.', true);
                 return;
