@@ -1,5 +1,5 @@
-// Service Worker - Baba Veteranos v98: app shell e dependências locais offline.
-const CACHE_NAME = 'baba-veteranos-v98';
+// Service Worker - Baba Veteranos v99: app shell e dependências locais offline.
+const CACHE_NAME = 'baba-veteranos-v99';
 const BASE_URL = new URL('./', self.registration.scope);
 const APP_ROOT = BASE_URL.pathname;
 const INDEX_URL = new URL('index.html', BASE_URL).href;
