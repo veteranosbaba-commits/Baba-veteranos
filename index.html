@@ -1098,7 +1098,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 90</span>
+                <span class="font-bold">Versão 91</span>
             </footer>
         </div>
 
@@ -3750,10 +3750,23 @@
             }
         };
 
+        window.abrirEdicaoNomeAtleta = function(id) {
+            const athleteId = String(id);
+            const nomeEl = document.getElementById(`nome-atleta-${encodeURIComponent(athleteId)}`);
+            const editEl = document.getElementById(`edicao-nome-atleta-${encodeURIComponent(athleteId)}`);
+            if (!nomeEl || !editEl) return;
+            nomeEl.classList.add('hidden');
+            editEl.classList.remove('hidden');
+            const input = editEl.querySelector('input');
+            input?.focus();
+            input?.select();
+        };
+
         window.editarNomeAtleta = async function(id) {
             const athleteId = String(id);
             const atleta = window.atletasCache.find(item => String(item.id) === athleteId);
-            const campo = document.getElementById(`editar-nome-${encodeURIComponent(athleteId)}`);
+            const linhaEdicao = document.getElementById(`edicao-nome-atleta-${encodeURIComponent(athleteId)}`);
+            const campo = linhaEdicao?.querySelector('input');
             const nome = String(campo?.value || '').trim();
             if (!atleta) { window.mostrarToast('Não encontrei esse atleta. Atualize a lista e tente novamente.', true); return; }
             if (!nome) { window.mostrarToast('Digite o nome ou apelido do atleta.', true); campo?.focus(); return; }
@@ -3810,11 +3823,18 @@
                 const escapedName = String(a.nome || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                 const actionId = JSON.stringify(athleteId);
                 html += `<tr class="border-b border-stone-800 text-xs">
-                    <td class="p-2.5"><div class="flex flex-wrap items-center gap-2">
-                        <span class="font-bold text-stone-300">${a.time === 'CAP' ? 'CAP' : 'CFC'}</span>
-                        <input id="editar-nome-${escapedId}" type="text" maxlength="80" value="${escapedName}" aria-label="Editar nome ou apelido de ${escapedName}" class="min-w-[130px] flex-1 bg-stone-800 border border-stone-600 p-2 rounded-lg text-xs text-white outline-none focus:border-emerald-500">
-                        <button type="button" onclick='window.editarNomeAtleta(${actionId})' class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-3 py-2 rounded-lg text-[10px] uppercase" aria-label="Salvar nome de ${escapedName}">Salvar</button>
-                    </div></td>
+                    <td class="p-2.5">
+                        <div id="nome-atleta-${escapedId}" class="flex items-center gap-1.5 min-w-0">
+                            <span class="font-bold text-stone-300 truncate">${escapedName}</span>
+                            <span class="shrink-0 text-[9px] text-stone-500 font-black">${a.time === 'CAP' ? 'CAP' : 'CFC'}</span>
+                            <button type="button" onclick='window.abrirEdicaoNomeAtleta(${actionId})' class="shrink-0 text-stone-400 hover:text-amber-300 p-1" aria-label="Editar nome de ${escapedName}" title="Editar nome"><i class="fa-solid fa-pen"></i></button>
+                        </div>
+                        <div id="edicao-nome-atleta-${escapedId}" class="hidden flex items-center gap-1.5 min-w-0">
+                            <span class="font-bold text-stone-300 truncate">${a.time === 'CAP' ? 'CAP' : 'CFC'}</span>
+                            <input type="text" maxlength="80" value="${escapedName}" aria-label="Editar nome ou apelido de ${escapedName}" onkeydown="if(event.key==='Enter'){event.preventDefault();window.editarNomeAtleta(${actionId})}" class="min-w-0 flex-1 bg-stone-800 border border-stone-600 px-2 py-1.5 rounded-lg text-xs text-white outline-none focus:border-emerald-500">
+                            <button type="button" onclick='window.editarNomeAtleta(${actionId})' class="shrink-0 text-emerald-400 hover:text-emerald-300 p-1" aria-label="Salvar nome de ${escapedName}" title="Salvar"><i class="fa-solid fa-floppy-disk"></i></button>
+                        </div>
+                    </td>
                     <td class="p-2.5 text-center font-mono">#${a.camisa}</td>
                     <td class="p-2.5 text-center"><button onclick="window.excluirAtleta('${a.id}')" class="text-red-400" aria-label="Remover atleta"><i class="fa-solid fa-trash"></i></button></td>
                 </tr>`; 
