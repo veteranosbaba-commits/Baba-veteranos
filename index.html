@@ -1098,7 +1098,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 92</span>
+                <span class="font-bold">Versão 93</span>
             </footer>
         </div>
 
@@ -1791,7 +1791,30 @@
         // =====================================================
         
         const VALOR_MENSALIDADE = 40;
+        const CHAVE_PIX_MENSALIDADE = '+5571996424231';
+        const NOME_RECEBEDOR_PIX = 'Ancelmo';
         const formatarValorMensalidade = () => VALOR_MENSALIDADE.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        window.copiarChavePixMensalidade = async function() {
+            try {
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(CHAVE_PIX_MENSALIDADE);
+                } else {
+                    const campo = document.createElement('textarea');
+                    campo.value = CHAVE_PIX_MENSALIDADE;
+                    campo.setAttribute('readonly', '');
+                    campo.style.position = 'fixed';
+                    campo.style.opacity = '0';
+                    document.body.appendChild(campo);
+                    campo.select();
+                    const copiou = document.execCommand('copy');
+                    campo.remove();
+                    if (!copiou) throw new Error('Falha ao copiar');
+                }
+                window.mostrarToast?.('Chave Pix copiada. Abra o app do banco, escolha Pix por chave e cole o número. O pagamento só será confirmado após conferência do administrador.');
+            } catch (erro) {
+                window.mostrarToast?.('Não consegui copiar automaticamente. Chave Pix: ' + CHAVE_PIX_MENSALIDADE, true);
+            }
+        };
         const obterDataLocalISO = () => {
             const hoje = new Date();
             return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
@@ -5324,6 +5347,30 @@
                         : `Pagamento em aberto. Prazo para quitar: até ${prazoMesAtual}.`;
             destaqueMensalidade.appendChild(detalheMensalidade);
             content.appendChild(destaqueMensalidade);
+
+            const cartaoPix = document.createElement('section');
+            cartaoPix.className = 'mt-3 rounded-xl border border-sky-700/70 bg-sky-950/40 p-4';
+            cartaoPix.setAttribute('aria-label', 'Pagamento da mensalidade via Pix');
+            const tituloPix = document.createElement('p');
+            tituloPix.className = 'font-black uppercase tracking-wide text-sky-200';
+            tituloPix.textContent = 'Pagar mensalidade via Pix';
+            const recebedorPix = document.createElement('p');
+            recebedorPix.className = 'mt-2 text-xs text-stone-200';
+            recebedorPix.textContent = `Recebedor: ${NOME_RECEBEDOR_PIX}`;
+            const chavePix = document.createElement('p');
+            chavePix.className = 'mt-1 break-all font-mono text-sm font-bold text-white';
+            chavePix.textContent = CHAVE_PIX_MENSALIDADE;
+            const instrucaoPix = document.createElement('p');
+            instrucaoPix.className = 'mt-2 text-[11px] leading-relaxed text-stone-300';
+            instrucaoPix.textContent = `Valor da mensalidade: R$ ${formatarValorMensalidade()}. Copie a chave e cole no app do seu banco em Pix por chave. O app não confirma o pagamento automaticamente.`;
+            const botaoPix = document.createElement('button');
+            botaoPix.type = 'button';
+            botaoPix.className = 'mt-3 w-full rounded-lg bg-sky-400 px-4 py-3 text-xs font-black uppercase text-sky-950 hover:bg-sky-300';
+            botaoPix.textContent = 'Pagar via Pix · Copiar chave';
+            botaoPix.addEventListener('click', window.copiarChavePixMensalidade);
+            cartaoPix.append(tituloPix, recebedorPix, chavePix, instrucaoPix, botaoPix);
+            content.appendChild(cartaoPix);
+
             if (resumoMensalidade.atrasadas.length) {
                 const aviso = document.createElement('p');
                 aviso.className = 'rounded-lg border border-red-500/60 bg-red-950/60 p-3 font-bold text-red-200';
