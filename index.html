@@ -1098,7 +1098,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 91</span>
+                <span class="font-bold">Versão 92</span>
             </footer>
         </div>
 
@@ -3826,11 +3826,11 @@
                     <td class="p-2.5">
                         <div id="nome-atleta-${escapedId}" class="flex items-center gap-1.5 min-w-0">
                             <span class="font-bold text-stone-300 truncate">${escapedName}</span>
-                            <span class="shrink-0 text-[9px] text-stone-500 font-black">${a.time === 'CAP' ? 'CAP' : 'CFC'}</span>
+                            <span class="shrink-0 text-[9px] font-black ${a.time === 'CAP' ? 'text-red-500' : 'text-stone-500'}">${a.time === 'CAP' ? 'CAP' : 'CFC'}</span>
                             <button type="button" onclick='window.abrirEdicaoNomeAtleta(${actionId})' class="shrink-0 text-stone-400 hover:text-amber-300 p-1" aria-label="Editar nome de ${escapedName}" title="Editar nome"><i class="fa-solid fa-pen"></i></button>
                         </div>
                         <div id="edicao-nome-atleta-${escapedId}" class="hidden flex items-center gap-1.5 min-w-0">
-                            <span class="font-bold text-stone-300 truncate">${a.time === 'CAP' ? 'CAP' : 'CFC'}</span>
+                            <span class="font-bold truncate ${a.time === 'CAP' ? 'text-red-500' : 'text-stone-300'}">${a.time === 'CAP' ? 'CAP' : 'CFC'}</span>
                             <input type="text" maxlength="80" value="${escapedName}" aria-label="Editar nome ou apelido de ${escapedName}" onkeydown="if(event.key==='Enter'){event.preventDefault();window.editarNomeAtleta(${actionId})}" class="min-w-0 flex-1 bg-stone-800 border border-stone-600 px-2 py-1.5 rounded-lg text-xs text-white outline-none focus:border-emerald-500">
                             <button type="button" onclick='window.editarNomeAtleta(${actionId})' class="shrink-0 text-emerald-400 hover:text-emerald-300 p-1" aria-label="Salvar nome de ${escapedName}" title="Salvar"><i class="fa-solid fa-floppy-disk"></i></button>
                         </div>
