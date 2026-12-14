@@ -465,7 +465,9 @@
             padding:0 12px; color:#e2e8f0; font-size:11px; font-weight:900; text-transform:uppercase;
         }
         #snake-games-slot { display:flex; align-items:center; justify-content:flex-end; }
-        #snake-games-slot #games-menu-root { position:relative !important; right:auto !important; bottom:auto !important; z-index:56 !important; }
+        #games-menu-root { touch-action:none; }
+        #games-menu-toggle { touch-action:none; cursor:grab; }
+        #games-menu-toggle:active { cursor:grabbing; }
         @media (max-height: 620px) {
             body.snake-fullscreen #snake-game-stage { height:30vh !important; height:30dvh !important; min-height:130px !important; max-height:180px; }
             body.snake-fullscreen #snake-direction-pad { --snake-direction-key:clamp(48px,13vw,56px); gap:6px; }
@@ -1119,7 +1121,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 104</span>
+                <span class="font-bold">Versão 105</span>
             </footer>
         </div>
 
@@ -1684,7 +1686,7 @@
                 <i class="fa-solid fa-lock ml-auto text-[9px] text-stone-600"></i>
             </div>
         </div>
-        <button id="games-menu-toggle" type="button" onclick="window.toggleGamesMenu()" aria-label="Abrir menu de jogos" aria-controls="games-menu-panel" aria-expanded="false" class="flex h-14 w-14 items-center justify-center rounded-full border-2 border-emerald-300/70 bg-emerald-500 text-stone-950 shadow-[0_8px_24px_rgba(16,185,129,0.35)] transition hover:scale-105 hover:bg-emerald-400 active:scale-95">
+        <button id="games-menu-toggle" type="button" onclick="window.toggleGamesMenu()" aria-label="Abrir menu de jogos; arraste para reposicionar" title="Arraste para mover o menu" aria-controls="games-menu-panel" aria-expanded="false" class="flex h-14 w-14 items-center justify-center rounded-full border-2 border-emerald-300/70 bg-emerald-500 text-stone-950 shadow-[0_8px_24px_rgba(16,185,129,0.35)] transition hover:scale-105 hover:bg-emerald-400 active:scale-95">
             <span class="flex flex-col items-center justify-center gap-0.5"><i class="fa-solid fa-gamepad text-lg"></i><span class="text-[8px] font-black uppercase tracking-wider">Jogos</span></span>
         </button>
     </div>
@@ -5501,30 +5503,16 @@
                 if (bottomNavigation) bottomNavigation.style.display = '';
             }
             if (gamesRoot) {
-                const gameMenuSlot = document.getElementById('snake-games-slot');
-                const gameMenuPanel = document.getElementById('games-menu-panel');
-                if (tabId === 'snake-ver') {
-                    window.toggleGamesMenu?.(false);
-                    if (gameMenuSlot && gamesRoot.parentElement !== gameMenuSlot) gameMenuSlot.appendChild(gamesRoot);
-                    gamesRoot.classList.remove('fixed', 'right-4');
-                    gamesRoot.classList.add('relative');
-                    gamesRoot.style.position = 'relative';
-                    gamesRoot.style.right = 'auto';
-                    gamesRoot.style.bottom = 'auto';
-                    gamesRoot.style.zIndex = '56';
-                    gamesRoot.style.display = '';
-                    if (gameMenuPanel) { gameMenuPanel.style.top = 'auto'; gameMenuPanel.style.bottom = 'calc(100% + 0.5rem)'; }
-                } else {
-                    if (bottomNavigation && gamesRoot.parentElement !== bottomNavigation.parentElement) bottomNavigation.insertAdjacentElement('afterend', gamesRoot);
-                    gamesRoot.classList.remove('relative');
-                    gamesRoot.classList.add('fixed', 'right-4');
-                    gamesRoot.style.position = '';
-                    gamesRoot.style.right = '';
-                    gamesRoot.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 112px)';
-                    gamesRoot.style.zIndex = '';
-                    gamesRoot.style.display = '';
-                    if (gameMenuPanel) { gameMenuPanel.style.top = ''; gameMenuPanel.style.bottom = 'calc(100% + 0.75rem)'; }
-                }
+                // O menu continua flutuante em todas as telas, inclusive durante os jogos.
+                // Sua posição é controlada pelo arraste e preservada neste aparelho.
+                if (gamesRoot.parentElement !== document.body) document.body.appendChild(gamesRoot);
+                gamesRoot.classList.remove('relative', 'right-4');
+                gamesRoot.classList.add('fixed');
+                gamesRoot.style.position = 'fixed';
+                gamesRoot.style.right = 'auto';
+                gamesRoot.style.bottom = 'auto';
+                gamesRoot.style.zIndex = '56';
+                gamesRoot.style.display = '';
             }
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
             const target = document.getElementById(tabId);
@@ -7036,14 +7024,99 @@
             window.mostrarToast("Disparo cancelado.");
         };
 
+        (() => {
+            const root = document.getElementById('games-menu-root');
+            const button = document.getElementById('games-menu-toggle');
+            const panel = document.getElementById('games-menu-panel');
+            if (!root || !button || !panel) return;
+            const storageKey = 'baba_veteranos_games_menu_position_v1';
+            const margin = 8;
+            let drag = null;
+            let suppressNextClick = false;
+            const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max));
+            const applyPosition = (left, top, persist = false) => {
+                const rect = root.getBoundingClientRect();
+                const x = clamp(left, margin, window.innerWidth - rect.width - margin);
+                const y = clamp(top, margin + (window.visualViewport?.offsetTop || 0), window.innerHeight - rect.height - margin);
+                root.style.left = `${x}px`;
+                root.style.top = `${y}px`;
+                root.style.right = 'auto';
+                root.style.bottom = 'auto';
+                if (persist) {
+                    try { localStorage.setItem(storageKey, JSON.stringify({left:x, top:y})); } catch (_) {}
+                }
+            };
+            let restored = false;
+            try {
+                const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+                if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+                    applyPosition(saved.left, saved.top);
+                    restored = true;
+                }
+            } catch (_) {}
+            if (!restored) {
+                const rect = root.getBoundingClientRect();
+                applyPosition(window.innerWidth - rect.width - 16, window.innerHeight - rect.height - 112);
+            }
+            button.addEventListener('pointerdown', event => {
+                if (event.button !== undefined && event.button !== 0) return;
+                const rect = root.getBoundingClientRect();
+                drag = {id:event.pointerId, startX:event.clientX, startY:event.clientY, left:rect.left, top:rect.top, moved:false};
+                button.setPointerCapture?.(event.pointerId);
+            });
+            button.addEventListener('pointermove', event => {
+                if (!drag || drag.id !== event.pointerId) return;
+                const dx = event.clientX - drag.startX;
+                const dy = event.clientY - drag.startY;
+                if (!drag.moved && Math.hypot(dx,dy) < 7) return;
+                drag.moved = true;
+                event.preventDefault();
+                applyPosition(drag.left + dx, drag.top + dy);
+            });
+            const finishDrag = event => {
+                if (!drag || (event.pointerId !== undefined && drag.id !== event.pointerId)) return;
+                if (drag.moved) {
+                    const rect = root.getBoundingClientRect();
+                    applyPosition(rect.left, rect.top, true);
+                    suppressNextClick = true;
+                    setTimeout(() => { suppressNextClick = false; }, 0);
+                }
+                drag = null;
+            };
+            button.addEventListener('pointerup', finishDrag);
+            button.addEventListener('pointercancel', finishDrag);
+            button.addEventListener('click', event => {
+                if (!suppressNextClick) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }, true);
+            window.addEventListener('resize', () => {
+                const rect = root.getBoundingClientRect();
+                applyPosition(rect.left, rect.top, true);
+            });
+        })();
+
         window.toggleGamesMenu = function(forceOpen) {
             const panel = document.getElementById('games-menu-panel');
             const button = document.getElementById('games-menu-toggle');
-            if (!panel || !button) return;
+            const root = document.getElementById('games-menu-root');
+            if (!panel || !button || !root) return;
             const open = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+            if (open) {
+                const rect = root.getBoundingClientRect();
+                const panelWidth = Math.min(256, window.innerWidth - 32);
+                const panelHeight = panel.scrollHeight || 190;
+                const openLeft = rect.left < window.innerWidth / 2;
+                const openBelow = rect.top < panelHeight + 24;
+                panel.style.left = openLeft ? '0' : 'auto';
+                panel.style.right = openLeft ? 'auto' : '0';
+                panel.style.top = openBelow ? 'calc(100% + 0.75rem)' : 'auto';
+                panel.style.bottom = openBelow ? 'auto' : 'calc(100% + 0.75rem)';
+                panel.style.maxWidth = `min(16rem, calc(100vw - 2rem))`;
+            }
             panel.classList.toggle('hidden', !open);
             button.setAttribute('aria-expanded', String(open));
-            button.setAttribute('aria-label', open ? 'Fechar menu de jogos' : 'Abrir menu de jogos');
+            button.setAttribute('aria-label', open ? 'Fechar menu de jogos' : 'Abrir menu de jogos; arraste para reposicionar');
         };
         window.abrirSnakePeloMenu = function() {
             window.toggleGamesMenu(false);
