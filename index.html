@@ -480,6 +480,17 @@
             body.snake-fullscreen .snake-control.snake-action { width:86px; min-width:86px; height:38px; min-height:38px; }
             body.snake-fullscreen #snake-game-controls { gap:14px; margin-top:12px !important; }
         }
+        /* Veteranos Crush embutido: tela limpa, sem barra do navegador externo. */
+        html.crush-fullscreen, body.crush-fullscreen { width:100%; height:100%; overflow:hidden !important; overscroll-behavior:none; }
+        body.crush-fullscreen { height:100vh; height:100dvh; }
+        body.crush-fullscreen #main-topbar, body.crush-fullscreen #bottom-navigation { display:none !important; }
+        body.crush-fullscreen #app-content { position:fixed; inset:0; width:100%; max-width:none; height:100%; margin:0; padding:0; overflow:hidden; box-sizing:border-box; }
+        body.crush-fullscreen #app-content > * { margin:0 !important; }
+        body.crush-fullscreen #crush-ver.active { display:flex !important; flex-direction:column; width:100%; height:100%; min-height:0; padding:0; overflow:hidden; background:#052b16; }
+        #crush-game-bar { display:flex; flex:none; align-items:center; justify-content:space-between; min-height:48px; padding:4px 12px calc(4px + env(safe-area-inset-top, 0px)); background:#052b16; color:#fff; border-bottom:1px solid rgba(255,255,255,.16); }
+        #crush-game-bar strong { font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+        #crush-game-back { min-width:72px; min-height:38px; border:1px solid rgba(255,255,255,.2); border-radius:10px; background:rgba(0,0,0,.24); color:#fff; font-size:11px; font-weight:900; }
+        #crush-game-frame { display:block; flex:1 1 auto; width:100%; height:0; min-height:0; border:0; background:#052b16; }
     
 </style>
 
@@ -904,6 +915,16 @@
             </div>
         </div>
 
+        <!-- VETERANOS CRUSH: incorporado ao app, sem abrir aba externa -->
+        <div id="crush-ver" class="tab-content" aria-label="Veteranos Crush">
+            <header id="crush-game-bar">
+                <button id="crush-game-back" type="button" onclick="window.fecharCrushNoApp()" aria-label="Voltar ao app"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar</button>
+                <strong>Veteranos Crush</strong>
+                <span aria-hidden="true" style="width:72px"></span>
+            </header>
+            <iframe id="crush-game-frame" title="Jogo Veteranos Crush" src="https://veteranosbaba-commits.github.io/Veteranos-crush/" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+
         <!-- JOGADORES -->
         <div id="jogadores" class="tab-content space-y-4 pt-4">
             <div class="flex space-x-3 mb-1">
@@ -1098,7 +1119,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 103</span>
+                <span class="font-bold">Versão 104</span>
             </footer>
         </div>
 
@@ -1652,11 +1673,11 @@
                 <span class="min-w-0"><span class="block text-xs font-black uppercase text-white">Cobra Neon</span><span class="mt-1 block text-[9px] text-stone-400">Recorde pessoal neste aparelho</span></span>
                 <i class="fa-solid fa-chevron-right ml-auto text-[10px] text-cyan-400" aria-hidden="true"></i>
             </button>
-            <a href="https://veteranosbaba-commits.github.io/Veteranos-crush/" target="_blank" rel="noopener noreferrer" role="menuitem" class="mt-2 flex w-full items-center gap-3 rounded-xl border border-amber-800/50 bg-amber-950/30 p-3 text-left transition hover:border-amber-500 hover:bg-amber-900/40">
+            <button type="button" onclick="window.abrirCrushNoApp()" role="menuitem" class="mt-2 flex w-full items-center gap-3 rounded-xl border border-amber-800/50 bg-amber-950/30 p-3 text-left transition hover:border-amber-500 hover:bg-amber-900/40">
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-400/15 text-amber-200"><i class="fa-solid fa-gem" aria-hidden="true"></i></span>
                 <span class="min-w-0"><span class="block text-xs font-black uppercase text-white">Veteranos Crush</span><span class="mt-1 block text-[9px] text-stone-400">Jogo de combinar peças</span></span>
                 <i class="fa-solid fa-arrow-up-right-from-square ml-auto text-[10px] text-amber-400" aria-hidden="true"></i>
-            </a>
+            </button>
             <div class="mt-2 flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900/60 p-3 opacity-60" aria-disabled="true">
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-stone-800 text-stone-400"><i class="fa-solid fa-dice"></i></span>
                 <span class="min-w-0"><span class="block text-xs font-black uppercase text-stone-300">Dominó</span><span class="mt-1 block text-[9px] text-stone-500">Em breve</span></span>
@@ -5460,6 +5481,14 @@
             }
             const bottomNavigation = document.getElementById('bottom-navigation');
             const gamesRoot = document.getElementById('games-menu-root');
+            if (tabId === 'crush-ver') {
+                document.documentElement.classList.add('crush-fullscreen');
+                document.body.classList.add('crush-fullscreen');
+                if (bottomNavigation) bottomNavigation.style.display = 'none';
+            } else {
+                document.documentElement.classList.remove('crush-fullscreen');
+                document.body.classList.remove('crush-fullscreen');
+            }
             if (tabId === 'snake-ver') {
                 document.documentElement.classList.add('snake-fullscreen');
                 document.body.classList.add('snake-fullscreen');
@@ -5517,6 +5546,7 @@
             const nomes = {
                 'dashboard': 'Painel Geral',
                 'snake-ver': 'Cobra Neon',
+                'crush-ver': 'Veteranos Crush',
                 'jogadores': 'Escalação / Times',
                 'artilharia-ver': 'Gols e Artilharia',
                 'financeiro-ver': 'Balanço Financeiro',
@@ -7018,6 +7048,13 @@
         window.abrirSnakePeloMenu = function() {
             window.toggleGamesMenu(false);
             if (typeof window.switchTab === 'function') window.switchTab('snake-ver');
+        };
+        window.abrirCrushNoApp = function() {
+            window.toggleGamesMenu(false);
+            if (typeof window.switchTab === 'function') window.switchTab('crush-ver');
+        };
+        window.fecharCrushNoApp = function() {
+            if (typeof window.switchTab === 'function') window.switchTab('dashboard');
         };
         document.addEventListener('click', event => {
             const root = document.getElementById('games-menu-root');
