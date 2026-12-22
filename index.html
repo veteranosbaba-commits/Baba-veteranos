@@ -490,12 +490,15 @@
         body.domino-fullscreen #app-content > * { margin:0 !important; }
         body.domino-fullscreen #domino-ver.active { display:flex !important; flex-direction:column; width:100%; height:100%; min-height:0; padding:0; overflow:hidden; background:#080808; }
         /* No dominó, o retorno flutua: a área do jogo conserva a tela toda. */
-        #domino-game-bar { position:absolute; z-index:60; top:env(safe-area-inset-top, 0px); left:0; right:0; display:flex; align-items:flex-start; justify-content:flex-start; padding:8px; pointer-events:none; box-sizing:border-box; }
-        #domino-game-bar strong, #domino-game-bar > span { display:none; }
-        #domino-game-back { min-width:64px; min-height:34px; border:1px solid rgba(255,255,255,.38); border-radius:10px; background:rgba(0,0,0,.62); color:#fff; font-size:10px; font-weight:900; pointer-events:auto; box-shadow:0 2px 8px rgba(0,0,0,.4); }
+        #domino-game-bar { position:absolute; z-index:60; top:env(safe-area-inset-top, 0px); left:0; right:0; display:flex; align-items:flex-start; justify-content:space-between; padding:8px max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px)); pointer-events:none; box-sizing:border-box; }
+        #domino-game-bar strong { display:none; }
+        #domino-game-back, #domino-expand { min-height:38px; border:1px solid rgba(255,255,255,.38); border-radius:10px; background:rgba(0,0,0,.72); color:#fff; font-size:10px; font-weight:900; pointer-events:auto; box-shadow:0 2px 8px rgba(0,0,0,.4); }
+        #domino-game-back { min-width:64px; }
+        #domino-expand { min-width:42px; padding:0 10px; }
+        #domino-expand[hidden] { display:none !important; }
         @media (orientation: landscape) {
-            #domino-game-bar { padding:5px 7px; }
-            #domino-game-back { min-width:58px; min-height:30px; font-size:9px; border-radius:8px; }
+            #domino-game-bar { padding:5px max(7px, env(safe-area-inset-right, 0px)) 0 max(7px, env(safe-area-inset-left, 0px)); }
+            #domino-game-back { min-width:58px; font-size:9px; border-radius:8px; }
         }
         #domino-game-frame { display:block; flex:1 1 auto; width:100%; height:0; min-height:0; border:0; background:#080808; }
         /* Veteranos Crush embutido: tela limpa, sem barra do navegador externo. */
@@ -947,7 +950,7 @@
             <header id="domino-game-bar">
                 <button id="domino-game-back" type="button" onclick="window.fecharDominoNoApp()" aria-label="Voltar ao app"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar</button>
                 <strong>Dominó Veteranos</strong>
-                <span aria-hidden="true" style="width:72px"></span>
+                <button id="domino-expand" type="button" onclick="window.ampliarDominoNoApp()" aria-label="Abrir em tela cheia" title="Abrir em tela cheia" hidden><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
             </header>
             <iframe id="domino-game-frame" title="Jogo Dominó Veteranos" src="https://veteranos-domino.web.app/?integrado=1" allow="fullscreen; autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
         </div>
@@ -1146,7 +1149,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 112</span>
+                <span class="font-bold">Versão 113</span>
             </footer>
         </div>
 
@@ -5497,6 +5500,7 @@
         // =====================================================
         
         function switchTab(tabId) {
+            if (tabId !== 'domino-ver') window.sairTelaCheiaDomino?.();
             const adminCanOpen = Boolean(window.isAdminLogado && window.firebaseUser);
             const athleteCanReadFinance = Boolean(window.isAtletaLogado && window.firebaseUser?.emailVerified);
             if (tabId === 'admin-panel' && !adminCanOpen) {
@@ -7162,13 +7166,51 @@
         window.fecharCrushNoApp = function() {
             if (typeof window.switchTab === 'function') window.switchTab('dashboard');
         };
-        window.abrirDominoNoApp = function() {
-            window.toggleGamesMenu(false);
-            if (typeof window.switchTab === 'function') window.switchTab('domino-ver');
-        };
-        window.fecharDominoNoApp = function() {
-            if (typeof window.switchTab === 'function') window.switchTab('dashboard');
-        };
+        // Apenas o dominó usa tela cheia do navegador; não força rotação nem altera outros jogos.
+        (function() {
+            let pedidoPendente = false;
+            let telaCheiaDoDomino = false;
+            const estaNoDomino = () => document.getElementById('domino-ver')?.classList.contains('active');
+            const atualizarBotao = () => {
+                const botao = document.getElementById('domino-expand');
+                if (botao) botao.hidden = Boolean(document.fullscreenElement || !document.documentElement.requestFullscreen || document.fullscreenEnabled === false);
+            };
+            window.sairTelaCheiaDomino = function() {
+                if (!telaCheiaDoDomino) return;
+                telaCheiaDoDomino = false;
+                if (document.fullscreenElement === document.documentElement && document.exitFullscreen) {
+                    try { Promise.resolve(document.exitFullscreen()).catch(() => {}); } catch (_) {}
+                }
+            };
+            window.ampliarDominoNoApp = function() {
+                if (!estaNoDomino() || pedidoPendente || document.fullscreenElement || !document.documentElement.requestFullscreen || document.fullscreenEnabled === false) {
+                    atualizarBotao();
+                    return;
+                }
+                pedidoPendente = true;
+                let pedido;
+                try { pedido = document.documentElement.requestFullscreen(); }
+                catch (_) { pedidoPendente = false; atualizarBotao(); return; }
+                Promise.resolve(pedido).then(() => {
+                    if (document.fullscreenElement !== document.documentElement) return;
+                    telaCheiaDoDomino = true;
+                    if (!estaNoDomino()) window.sairTelaCheiaDomino();
+                }).catch(() => {}).finally(() => { pedidoPendente = false; atualizarBotao(); });
+            };
+            document.addEventListener('fullscreenchange', function() {
+                if (!document.fullscreenElement) telaCheiaDoDomino = false;
+                atualizarBotao();
+            });
+            window.abrirDominoNoApp = function() {
+                window.toggleGamesMenu(false);
+                if (typeof window.switchTab === 'function') window.switchTab('domino-ver');
+                window.ampliarDominoNoApp();
+            };
+            window.fecharDominoNoApp = function() {
+                if (typeof window.switchTab === 'function') window.switchTab('dashboard');
+            };
+            atualizarBotao();
+        })();
         document.addEventListener('click', event => {
             const root = document.getElementById('games-menu-root');
             if (root && !root.contains(event.target)) window.toggleGamesMenu(false);
