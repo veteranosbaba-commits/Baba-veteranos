@@ -489,9 +489,14 @@
         body.domino-fullscreen #app-content { position:fixed; inset:0; width:100%; max-width:none; height:100%; margin:0; padding:0; overflow:hidden; box-sizing:border-box; }
         body.domino-fullscreen #app-content > * { margin:0 !important; }
         body.domino-fullscreen #domino-ver.active { display:flex !important; flex-direction:column; width:100%; height:100%; min-height:0; padding:0; overflow:hidden; background:#080808; }
-        #domino-game-bar { display:flex; flex:none; align-items:center; justify-content:space-between; min-height:48px; padding:4px 12px calc(4px + env(safe-area-inset-top, 0px)); background:#111; color:#fff; border-bottom:1px solid rgba(255,255,255,.16); }
-        #domino-game-bar strong { font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
-        #domino-game-back { min-width:72px; min-height:38px; border:1px solid rgba(255,255,255,.2); border-radius:10px; background:rgba(0,0,0,.24); color:#fff; font-size:11px; font-weight:900; }
+        /* No dominó, o retorno flutua: a área do jogo conserva a tela toda. */
+        #domino-game-bar { position:absolute; z-index:60; top:env(safe-area-inset-top, 0px); left:0; right:0; display:flex; align-items:flex-start; justify-content:flex-start; padding:8px; pointer-events:none; box-sizing:border-box; }
+        #domino-game-bar strong, #domino-game-bar > span { display:none; }
+        #domino-game-back { min-width:64px; min-height:34px; border:1px solid rgba(255,255,255,.38); border-radius:10px; background:rgba(0,0,0,.62); color:#fff; font-size:10px; font-weight:900; pointer-events:auto; box-shadow:0 2px 8px rgba(0,0,0,.4); }
+        @media (orientation: landscape) {
+            #domino-game-bar { padding:5px 7px; }
+            #domino-game-back { min-width:58px; min-height:30px; font-size:9px; border-radius:8px; }
+        }
         #domino-game-frame { display:block; flex:1 1 auto; width:100%; height:0; min-height:0; border:0; background:#080808; }
         /* Veteranos Crush embutido: tela limpa, sem barra do navegador externo. */
         html.crush-fullscreen, body.crush-fullscreen { width:100%; height:100%; overflow:hidden !important; overscroll-behavior:none; }
@@ -1141,7 +1146,7 @@
             <footer id="app-release-info" class="text-center py-4 text-[10px] uppercase tracking-[0.2em] text-stone-500">
                 <span class="font-black text-stone-400">Baba Veteranos</span>
                 <span class="mx-1 text-stone-700">·</span>
-                <span class="font-bold">Versão 111</span>
+                <span class="font-bold">Versão 112</span>
             </footer>
         </div>
 
